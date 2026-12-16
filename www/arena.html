@@ -84,10 +84,30 @@
             background: rgba(3, 7, 18, 0.82);
             backdrop-filter: blur(10px);
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
             padding: 16px;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .modal-card {
+            margin-top: auto;
+            margin-bottom: auto;
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(56, 189, 248, 0.45) rgba(15, 23, 42, 0.6);
+        }
+        .modal-card::-webkit-scrollbar {
+            width: 6px;
+        }
+        .modal-card::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 999px;
+        }
+        .modal-card::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.45);
+            border-radius: 999px;
         }
         .weapon-card {
             background: rgba(15, 23, 42, 0.85);
@@ -189,7 +209,7 @@
             <div id="boss-hud" class="hidden hud-glass rounded-xl px-4 py-2 w-full max-w-md border-rose-500/60">
                 <div class="flex justify-between items-center text-xs font-orbitron font-bold mb-1">
                     <span class="text-rose-400 tracking-wider">⚠ JUGGERNAUT BOSS</span>
-                    <span id="boss-hp-text" class="text-slate-200">950 / 950</span>
+                    <span id="boss-hp-text" class="text-slate-200">250 HP • 100 SP</span>
                 </div>
                 <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-1">
                     <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-100" style="width:100%"></div>
@@ -213,7 +233,7 @@
 
         <div id="lock-hint" class="fixed top-1/3 left-1/2 -translate-x-1/2 hud-glass rounded-xl px-5 py-3 text-center pointer-events-auto cursor-pointer hidden">
             <div class="font-orbitron text-sm font-bold text-sky-300">CLICK ARENA TO LOCK AIM</div>
-            <div class="text-xs text-slate-300 mt-0.5">WASD Move • Space Jump • Shift Dash • E EMP</div>
+            <div class="text-xs text-slate-300 mt-0.5">WASD Move • Space Jump • Shift Dash • F Melee • E EMP</div>
         </div>
 
         <div id="crosshair-wrapper">
@@ -253,7 +273,9 @@
         <!-- Bottom Right: Weapon & Tactical Abilities -->
         <div class="fixed bottom-16 sm:bottom-4 right-3 sm:right-4 flex flex-col items-end gap-2">
             <div class="hud-glass rounded-xl px-3.5 py-2 text-right">
-                <div id="hud-weapon-name" class="font-orbitron text-sm font-bold text-amber-300">PLASMA HANDS</div>
+                <div id="hud-weapon-name" class="font-orbitron text-sm font-bold text-amber-300">PLASMA PISTOLS</div>
+                <div id="hud-melee-name" class="text-[11px] font-orbitron font-bold text-cyan-300">MELEE: PLASMA BLADE</div>
+                <div id="hud-ability-name" class="text-[11px] font-orbitron font-bold text-purple-300">ABILITY: EMP BLAST</div>
                 <div id="hud-map-name" class="text-[11px] uppercase tracking-wider text-slate-400">SECTOR: CYBER CITADEL</div>
             </div>
             <div class="flex gap-2">
@@ -261,8 +283,12 @@
                     <div class="text-[10px] font-bold text-slate-400">DASH [SHIFT]</div>
                     <div id="cd-dash" class="font-orbitron text-xs font-bold text-sky-400">READY</div>
                 </div>
-                <div class="hud-glass rounded-xl px-3 py-2 text-center min-w-[72px]">
-                    <div class="text-[10px] font-bold text-slate-400">EMP [E]</div>
+                <div class="hud-glass rounded-xl px-3 py-2 text-center min-w-[82px]">
+                    <div id="cd-melee-label" class="text-[10px] font-bold text-slate-400">MELEE [F]</div>
+                    <div id="cd-melee" class="font-orbitron text-xs font-bold text-cyan-400">READY</div>
+                </div>
+                <div class="hud-glass rounded-xl px-3 py-2 text-center min-w-[84px]">
+                    <div id="cd-emp-label" class="text-[10px] font-bold text-slate-400">EMP [E]</div>
                     <div id="cd-emp" class="font-orbitron text-xs font-bold text-purple-400">READY</div>
                 </div>
             </div>
@@ -271,34 +297,35 @@
         <!-- Bottom Center Quick Action Buttons (Pointer Events Auto) -->
         <div class="fixed bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 pointer-events-auto">
             <button id="btn-dash-action" class="hud-glass hover:border-sky-400 rounded-lg px-3 py-1.5 text-xs font-orbitron font-bold text-sky-300">DASH</button>
-            <button id="btn-emp-action" class="hud-glass hover:border-purple-400 rounded-lg px-3 py-1.5 text-xs font-orbitron font-bold text-purple-300">EMP</button>
+            <button id="btn-melee-action" class="hud-glass hover:border-cyan-400 rounded-lg px-3 py-1.5 text-xs font-orbitron font-bold text-cyan-300">MELEE [F]</button>
+            <button id="btn-emp-action" class="hud-glass hover:border-purple-400 rounded-lg px-3 py-1.5 text-xs font-orbitron font-bold text-purple-300">ABILITY [E]</button>
             <button id="btn-mute" class="hud-glass hover:border-amber-400 rounded-lg px-3 py-1.5 text-xs font-orbitron font-bold text-amber-300">SFX: ON</button>
         </div>
     </div>
 
     <!-- START / ARMORY MENU MODAL -->
     <div id="start-modal" class="modal-backdrop">
-        <div class="hud-glass rounded-2xl max-w-2xl w-full p-5 sm:p-6 border-sky-500/40">
-            <div class="text-center mb-4">
-                <div class="text-xs font-orbitron tracking-[0.25em] text-sky-400 font-bold mb-1">FIRST-PERSON CYBER COMBAT</div>
-                <h1 class="font-orbitron text-2xl sm:text-4xl font-black text-white tracking-tight">NEON ARENA <span class="text-sky-400">3D</span></h1>
+        <div class="hud-glass modal-card rounded-2xl max-w-3xl w-full p-4 sm:p-5 border-sky-500/40">
+            <div class="text-center mb-3">
+                <div class="text-xs font-orbitron tracking-[0.25em] text-sky-400 font-bold mb-0.5">FIRST-PERSON CYBER COMBAT</div>
+                <h1 class="font-orbitron text-2xl sm:text-3xl font-black text-white tracking-tight">NEON ARENA <span class="text-sky-400">3D</span></h1>
             </div>
 
             <!-- Deploy & Shop Buttons -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
-                <button id="btn-start-match" class="arcade-btn sm:col-span-2 rounded-xl py-3.5 px-6 font-orbitron text-base sm:text-lg font-black text-white tracking-wider cursor-pointer">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3.5">
+                <button id="btn-start-match" class="arcade-btn sm:col-span-2 rounded-xl py-3 px-5 font-orbitron text-sm sm:text-base font-black text-white tracking-wider cursor-pointer">
                     SPIN ARENA MAP &amp; DEPLOY
                 </button>
-                <button id="btn-open-shop" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 rounded-xl py-3.5 px-4 font-orbitron text-sm sm:text-base font-black text-amber-300 tracking-wider cursor-pointer transition flex flex-col items-center justify-center">
+                <button id="btn-open-shop" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 rounded-xl py-2.5 px-4 font-orbitron text-sm font-black text-amber-300 tracking-wider cursor-pointer transition flex flex-col items-center justify-center">
                     <span>WEAPON SHOP</span>
                     <span id="menu-bank-balance" class="text-[11px] font-bold text-amber-200/90 mt-0.5">0 PTS</span>
                 </button>
             </div>
 
             <!-- Game Mode Selector -->
-            <div class="mb-4">
-                <div class="text-xs font-orbitron font-bold text-slate-300 uppercase tracking-wider mb-2">1. Select Combat Protocol</div>
-                <div class="grid grid-cols-2 gap-2.5">
+            <div class="mb-3">
+                <div class="text-xs font-orbitron font-bold text-slate-300 uppercase tracking-wider mb-1.5">1. Select Combat Protocol</div>
+                <div class="grid grid-cols-2 gap-2">
                     <button id="mode-wave" class="weapon-card selected cursor-pointer">
                         <div class="font-orbitron text-sm font-bold text-sky-300">WAVE SURVIVAL</div>
                         <div class="text-xs text-slate-300 mt-0.5">Escalating squads, 5s intermission HP regen, Minigun Boss every 5 waves.</div>
@@ -311,15 +338,15 @@
             </div>
 
             <!-- Weapon Armory Inventory -->
-            <div class="mb-4">
-                <div class="text-xs font-orbitron font-bold text-slate-300 uppercase tracking-wider mb-2">2. Equip Primary Weapon</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="weapon-selector-grid">
+            <div class="mb-3">
+                <div class="text-xs font-orbitron font-bold text-slate-300 uppercase tracking-wider mb-1.5">2. Equip Primary Weapon</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" id="weapon-selector-grid">
                     <div class="weapon-card selected" data-weapon="PLASMA_HANDS">
                         <div class="flex justify-between items-center">
-                            <span class="font-orbitron text-sm font-bold text-cyan-300">PLASMA HANDS</span>
+                            <span class="font-orbitron text-sm font-bold text-cyan-300">PLASMA PISTOLS</span>
                             <span id="badge-PLASMA_HANDS" class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">STARTER</span>
                         </div>
-                        <div class="text-xs text-slate-300 mt-1">DMG: 20 • Dual cyber-gauntlets firing alternating energy orbs.</div>
+                        <div class="text-xs text-slate-300 mt-1">DMG: 20 • Dual cyber-pistols firing alternating energy orbs.</div>
                     </div>
                     <div class="weapon-card opacity-60" data-weapon="CARBINE">
                         <div class="flex justify-between items-center">
@@ -349,16 +376,108 @@
                         </div>
                         <div class="text-xs text-slate-300 mt-1">DMG: 14x8 • Devastating close-quarters plasma spread.</div>
                     </div>
+                    <div class="weapon-card opacity-60" data-weapon="BLACK_HOLE_GUN">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-fuchsia-300">BLACK HOLE GUN</span>
+                            <span id="badge-BLACK_HOLE_GUN" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 100,000 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">DMG: 50/SEC (5s) • Spawns a 2m black hole pulling enemies within 7.5m.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Melee Weapon Slot (Max 1 Equipped, Activated with F) -->
+            <div class="mb-3">
+                <div class="text-xs font-orbitron font-bold text-slate-300 uppercase tracking-wider mb-1.5">3. Equip Melee Weapon (Max: 1 • Used with F)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2" id="melee-selector-grid">
+                    <div class="weapon-card selected" data-melee="PLASMA_BLADE">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-emerald-300">PLASMA BLADE</span>
+                            <span id="badge-melee-PLASMA_BLADE" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">STARTER</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">DMG: 55 • Rapid tactical plasma knife stab &amp; slash.</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-melee="CYBER_KATANA">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-cyan-300">CYBER KATANA</span>
+                            <span id="badge-melee-CYBER_KATANA" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 2,500 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">DMG: 85 • Long-reach plasma katana slash with heavy knockback.</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-melee="LIGHT_CHAINSAW">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-amber-300">LIGHT CHAINSAW</span>
+                            <span id="badge-melee-LIGHT_CHAINSAW" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 2,500 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">DMG: 20/SEC (3s) • Continuous plasma saw grinding enemies in front.</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-melee="THUNDER_HAMMER">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-indigo-300">THUNDER HAMMER</span>
+                            <span id="badge-melee-THUNDER_HAMMER" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 5,000 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">DMG: 110 • Overhead shockwave slam hitting enemies in a 3.5m blast.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tactical Ability Slot (Max 1 Equipped, Activated with E) -->
+            <div class="mb-3">
+                <div class="text-xs font-orbitron font-bold text-slate-300 uppercase tracking-wider mb-1.5">4. Equip Tactical Ability (Max: 1 • Used with E)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2" id="ability-selector-grid">
+                    <div class="weapon-card selected" data-ability="EMP_BLAST">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-purple-300">EMP BLAST</span>
+                            <span id="badge-ability-EMP_BLAST" class="text-[11px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold">STARTER</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">8s CD • 16m shockwave stunning enemies for 3.2s + 25 DMG.</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-ability="PLASMA_BOMB">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-rose-300">PLASMA BOMB</span>
+                            <span id="badge-ability-PLASMA_BOMB" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 2,500 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">5s CD • Detonates a 7.5m plasma blast dealing 100 DMG (no stun).</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-ability="AEGIS_DOME">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-cyan-300">SHIELD DOME</span>
+                            <span id="badge-ability-AEGIS_DOME" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 3,500 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">15s CD • Deploys a 5m energy dome around you for 5s blocking shots &amp; +15 SP/s.</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-ability="VORTEX_CANNON">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-amber-300">VORTEX CANNON</span>
+                            <span id="badge-ability-VORTEX_CANNON" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 5,000 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">15s CD • Temporarily replaces gun with a heavy cannon (1.5s/shot).</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-ability="CHRONO_OVERDRIVE">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-emerald-300">CYBER OVERRIDE</span>
+                            <span id="badge-ability-CHRONO_OVERDRIVE" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 7,500 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">20s CD • 5s hyper-surge: +50% speed, +50% fire rate, +50% DMG &amp; zero recoil.</div>
+                    </div>
+                    <div class="weapon-card opacity-60" data-ability="ORBITAL_STRIKE">
+                        <div class="flex justify-between items-center">
+                            <span class="font-orbitron text-sm font-bold text-sky-300">ORBITAL STRIKE</span>
+                            <span id="badge-ability-ORBITAL_STRIKE" class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold">LOCKED • 10,000 PTS</span>
+                        </div>
+                        <div class="text-xs text-slate-300 mt-1">14s CD • Fires a beam of light from space onto the floor (180 DMG + burn).</div>
+                    </div>
                 </div>
             </div>
 
             <!-- Sensitivity & Controls -->
-            <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pt-3 border-t border-slate-700/70 text-xs text-slate-300">
-                <div class="flex flex-wrap gap-2">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-2.5 pt-2.5 border-t border-slate-700/70 text-xs text-slate-300">
+                <div class="flex flex-wrap gap-1.5">
                     <span class="px-2 py-1 rounded bg-slate-800/90 border border-slate-700"><b>WASD</b> Move</span>
                     <span class="px-2 py-1 rounded bg-slate-800/90 border border-slate-700"><b>SPACE</b> Jump</span>
                     <span class="px-2 py-1 rounded bg-slate-800/90 border border-slate-700"><b>SHIFT</b> Dash</span>
-                    <span class="px-2 py-1 rounded bg-slate-800/90 border border-slate-700"><b>E</b> EMP Stun</span>
+                    <span class="px-2 py-1 rounded bg-slate-800/90 border border-slate-700"><b>F</b> Melee</span>
+                    <span class="px-2 py-1 rounded bg-slate-800/90 border border-slate-700"><b>E</b> Ability</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <label for="sens-slider" class="font-bold text-sky-300">AIM SENS:</label>
@@ -371,8 +490,8 @@
 
     <!-- WEAPON SHOP MODAL -->
     <div id="shop-modal" class="modal-backdrop hidden">
-        <div class="hud-glass rounded-2xl max-w-xl w-full p-5 sm:p-6 border-amber-400/50">
-            <div class="flex justify-between items-center mb-4">
+        <div class="hud-glass modal-card rounded-2xl max-w-3xl w-full p-4 sm:p-5 border-amber-400/50">
+            <div class="flex justify-between items-center mb-3">
                 <div>
                     <div class="text-xs font-orbitron tracking-[0.22em] text-amber-400 font-bold">ARMORY REQUISITION</div>
                     <h2 class="font-orbitron text-xl sm:text-2xl font-black text-white">WEAPON SHOP</h2>
@@ -388,10 +507,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5" id="shop-items-grid">
                 <div class="weapon-card" data-shop-weapon="PLASMA_HANDS">
                     <div class="flex justify-between items-center mb-1">
-                        <span class="font-orbitron text-sm font-bold text-cyan-300">PLASMA HANDS</span>
+                        <span class="font-orbitron text-sm font-bold text-cyan-300">PLASMA PISTOLS</span>
                         <span class="text-[11px] font-orbitron font-bold text-emerald-400">FREE</span>
                     </div>
-                    <div class="text-xs text-slate-300 mb-3">Dual cyber-gauntlets firing alternating plasma bolts.</div>
+                    <div class="text-xs text-slate-300 mb-3">Dual cyber-pistols firing alternating plasma bolts.</div>
                     <button id="shop-btn-PLASMA_HANDS" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-pointer">
                         EQUIPPED
                     </button>
@@ -437,6 +556,133 @@
                     </div>
                     <div class="text-xs text-slate-300 mb-3">Devastating close-quarters 8-pellet plasma spread.</div>
                     <button id="shop-btn-SCATTER" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 10,000 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card sm:col-span-2" data-shop-weapon="BLACK_HOLE_GUN">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-fuchsia-300">BLACK HOLE GUN</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">100,000 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Launches a singularity core that spawns a 2m black hole for 5s, pulling enemies in a 7.5m radius and dealing 50 DMG/sec.</div>
+                    <button id="shop-btn-BLACK_HOLE_GUN" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 100,000 PTS
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-xs font-orbitron font-bold text-cyan-300 uppercase tracking-wider mb-2">Melee Weapons (Max: 1 Equipped • Key: F)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5" id="shop-melee-grid">
+                <div class="weapon-card" data-shop-melee="PLASMA_BLADE">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-emerald-300">PLASMA BLADE</span>
+                        <span class="text-[11px] font-orbitron font-bold text-emerald-400">FREE</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Fast tactical energy knife (55 DMG, rapid 0.5s cooldown).</div>
+                    <button id="shop-melee-btn-PLASMA_BLADE" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-pointer">
+                        EQUIPPED
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-melee="CYBER_KATANA">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-cyan-300">CYBER KATANA</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">2,500 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Long-reach energy katana slash (85 DMG + heavy knockback).</div>
+                    <button id="shop-melee-btn-CYBER_KATANA" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 2,500 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-melee="LIGHT_CHAINSAW">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-amber-300">LIGHT CHAINSAW</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">2,500 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">3-second plasma chainsaw dealing 20 DMG/sec on contact.</div>
+                    <button id="shop-melee-btn-LIGHT_CHAINSAW" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 2,500 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-melee="THUNDER_HAMMER">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-indigo-300">THUNDER HAMMER</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">5,000 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Heavy arc-warhammer slam (110 DMG + 3.5m AOE shockwave &amp; stun).</div>
+                    <button id="shop-melee-btn-THUNDER_HAMMER" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 5,000 PTS
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-xs font-orbitron font-bold text-purple-300 uppercase tracking-wider mb-2">Tactical Abilities (Max: 1 Equipped • Key: E)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5" id="shop-ability-grid">
+                <div class="weapon-card" data-shop-ability="EMP_BLAST">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-purple-300">EMP BLAST</span>
+                        <span class="text-[11px] font-orbitron font-bold text-emerald-400">FREE</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">16m shockwave that stuns enemies for 3.2s and deals 25 DMG (8s CD).</div>
+                    <button id="shop-ability-btn-EMP_BLAST" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-pointer">
+                        EQUIPPED
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-ability="PLASMA_BOMB">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-rose-300">PLASMA BOMB</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">2,500 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">7.5m plasma blast dealing 100 DMG instead of stunning (5s cooldown).</div>
+                    <button id="shop-ability-btn-PLASMA_BOMB" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 2,500 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-ability="AEGIS_DOME">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-cyan-300">SHIELD DOME</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">3,500 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Projects a 5m protective shield dome around you for 5s blocking enemy projectiles &amp; recharging +15 SP/sec (15s CD).</div>
+                    <button id="shop-ability-btn-AEGIS_DOME" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 3,500 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-ability="VORTEX_CANNON">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-amber-300">VORTEX CANNON</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">5,000 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Temporarily replaces your gun with a heavy cannon (1.5s/shot, 15s CD).</div>
+                    <button id="shop-ability-btn-VORTEX_CANNON" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 5,000 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-ability="CHRONO_OVERDRIVE">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-emerald-300">CYBER OVERRIDE</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">7,500 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">5s kinetic surge granting +50% movement speed, +50% fire rate, +50% DMG &amp; zero weapon recoil (20s CD).</div>
+                    <button id="shop-ability-btn-CHRONO_OVERDRIVE" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
+                        BUY • 7,500 PTS
+                    </button>
+                </div>
+
+                <div class="weapon-card" data-shop-ability="ORBITAL_STRIKE">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-orbitron text-sm font-bold text-sky-300">ORBITAL STRIKE</span>
+                        <span class="text-[11px] font-orbitron font-bold text-amber-300">10,000 PTS</span>
+                    </div>
+                    <div class="text-xs text-slate-300 mb-3">Calls down a towering beam of light from space onto the target floor (180 DMG + burn, 14s CD).</div>
+                    <button id="shop-ability-btn-ORBITAL_STRIKE" class="w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300 cursor-pointer">
                         BUY • 10,000 PTS
                     </button>
                 </div>
@@ -565,7 +811,7 @@
                 if (snap.exists()) {
                     const data = snap.data();
                     if (typeof data.bankPoints === 'number' && !Number.isNaN(data.bankPoints)) {
-                        bankPoints = Math.max(bankPoints, Math.floor(data.bankPoints));
+                        bankPoints = Math.max(0, Math.floor(data.bankPoints));
                     }
                     if (data.unlockedWeapons && typeof data.unlockedWeapons === 'object') {
                         for (const k of Object.keys(WEAPON_SPECS)) {
@@ -577,6 +823,26 @@
                     if (data.equippedWeaponKey && unlockedWeapons[data.equippedWeaponKey]) {
                         equippedWeaponKey = data.equippedWeaponKey;
                         buildPlayerViewmodel(equippedWeaponKey);
+                    }
+                    if (data.unlockedMelees && typeof data.unlockedMelees === 'object') {
+                        for (const mk of Object.keys(MELEE_SPECS)) {
+                            if (data.unlockedMelees[mk]) {
+                                unlockedMelees[mk] = true;
+                            }
+                        }
+                    }
+                    if (data.equippedMeleeKey && unlockedMelees[data.equippedMeleeKey]) {
+                        equippedMeleeKey = data.equippedMeleeKey;
+                    }
+                    if (data.unlockedAbilities && typeof data.unlockedAbilities === 'object') {
+                        for (const ak of Object.keys(ABILITY_SPECS)) {
+                            if (data.unlockedAbilities[ak]) {
+                                unlockedAbilities[ak] = true;
+                            }
+                        }
+                    }
+                    if (data.equippedAbilityKey && unlockedAbilities[data.equippedAbilityKey]) {
+                        equippedAbilityKey = data.equippedAbilityKey;
                     }
                     updateShopAndArmoryUI();
                 } else {
@@ -596,6 +862,10 @@
                     bankPoints: Math.floor(bankPoints),
                     unlockedWeapons: { ...unlockedWeapons },
                     equippedWeaponKey: equippedWeaponKey,
+                    unlockedMelees: { ...unlockedMelees },
+                    equippedMeleeKey: equippedMeleeKey,
+                    unlockedAbilities: { ...unlockedAbilities },
+                    equippedAbilityKey: equippedAbilityKey,
                     updatedAt: Date.now()
                 }, { merge: true });
             } catch (e) {
@@ -617,7 +887,7 @@
                     if (AudioCtx) this.ctx = new AudioCtx();
                 }
                 if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
+                    this.ctx.resume().catch(() => {});
                 }
             }
             playShoot(weaponType = 'CARBINE') {
@@ -625,30 +895,36 @@
                 const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
-                if (weaponType === 'PLASMA_HANDS') {
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(540, now);
-                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.13);
-                    gain.gain.setValueAtTime(0.14, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-                } else if (weaponType === 'RAILGUN') {
+                if (weaponType === 'RAILGUN') {
                     osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(1250, now);
+                    osc.frequency.setValueAtTime(1180, now);
                     osc.frequency.exponentialRampToValueAtTime(140, now + 0.24);
-                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.setValueAtTime(0.2, now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
                 } else if (weaponType === 'RPG') {
                     osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(220, now);
-                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.32);
-                    gain.gain.setValueAtTime(0.22, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(48, now + 0.34);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
                 } else if (weaponType === 'SCATTER') {
                     osc.type = 'square';
                     osc.frequency.setValueAtTime(340, now);
-                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.18);
                     gain.gain.setValueAtTime(0.18, now);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                } else if (weaponType === 'BLACK_HOLE_GUN') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(290, now);
+                    osc.frequency.exponentialRampToValueAtTime(42, now + 0.42);
+                    gain.gain.setValueAtTime(0.24, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+                } else if (weaponType === 'VORTEX_CANNON_GUN') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(185, now);
+                    osc.frequency.exponentialRampToValueAtTime(38, now + 0.46);
+                    gain.gain.setValueAtTime(0.28, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
                 } else {
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(680, now);
@@ -659,7 +935,7 @@
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
                 osc.start(now);
-                osc.stop(now + 0.35);
+                osc.stop(now + 0.48);
             }
             playExplosion() {
                 if (this.muted || !this.ctx) return;
@@ -765,6 +1041,36 @@
                 osc.start(now);
                 osc.stop(now + 0.045);
             }
+            playMeleeSlash() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+            playChainsawTick() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(115 + Math.random() * 35, now);
+                osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
         }
         const sfx = new SoundFX();
 
@@ -794,6 +1100,7 @@
             rail: new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6),
             rocket: new THREE.CylinderGeometry(0.14, 0.22, 0.95, 8),
             pellet: new THREE.SphereGeometry(0.12, 5, 5),
+            singularityOrb: new THREE.SphereGeometry(0.28, 12, 12),
             spark: new THREE.BoxGeometry(0.22, 0.22, 0.22)
         };
         sharedGeos.rail.rotateX(Math.PI / 2);
@@ -805,6 +1112,7 @@
             dmgBolt: new THREE.MeshBasicMaterial({ color: 0xf43f5e }),
             railBolt: new THREE.MeshBasicMaterial({ color: 0xc084fc }),
             rocketBolt: new THREE.MeshBasicMaterial({ color: 0xf97316 }),
+            singularityBolt: new THREE.MeshBasicMaterial({ color: 0xd946ef }),
             enemyBolt: new THREE.MeshBasicMaterial({ color: 0xfbbf24 }),
             enemySniper: new THREE.MeshBasicMaterial({ color: 0xd946ef }),
             enemyRocket: new THREE.MeshBasicMaterial({ color: 0xef4444 }),
@@ -812,17 +1120,17 @@
         };
 
         // ==========================================
-        // 3. WEAPON DEFINITIONS & VIEWMODEL
+        // 3. WEAPON SPECS & FIRST-PERSON VIEWMODEL
         // ==========================================
         const WEAPON_SPECS = {
             PLASMA_HANDS: {
                 id: 'PLASMA_HANDS',
-                name: 'PLASMA HANDS',
+                name: 'PLASMA PISTOLS',
                 price: 0,
                 badge: 'STARTER',
-                fireInterval: 0.17,
+                fireInterval: 0.24,
                 damage: 20,
-                speed: 62,
+                speed: 52,
                 spread: 0.015,
                 pellets: 1,
                 splashRadius: 0,
@@ -832,10 +1140,10 @@
                 id: 'CARBINE',
                 name: 'ASSAULT RIFLE',
                 price: 2500,
-                badge: 'AUTO',
-                fireInterval: 0.145,
+                badge: 'RAPID FIRE',
+                fireInterval: 0.14,
                 damage: 30,
-                speed: 68,
+                speed: 64,
                 spread: 0.012,
                 pellets: 1,
                 splashRadius: 0,
@@ -845,26 +1153,26 @@
                 id: 'RAILGUN',
                 name: 'SNIPER RIFLE',
                 price: 5000,
-                badge: 'SNIPER',
-                fireInterval: 0.68,
+                badge: 'HIGH VELOCITY',
+                fireInterval: 0.72,
                 damage: 72,
-                speed: 128,
+                speed: 118,
                 spread: 0.002,
                 pellets: 1,
                 splashRadius: 0,
-                color: 0xc084fc
+                color: 0xa855f7
             },
             RPG: {
                 id: 'RPG',
                 name: 'TITAN RPG',
                 price: 7500,
-                badge: 'SPLASH: 5m',
-                fireInterval: 0.92,
+                badge: '5m SPLASH',
+                fireInterval: 0.95,
                 damage: 75,
                 speed: 38,
-                spread: 0.008,
+                spread: 0.006,
                 pellets: 1,
-                splashRadius: 5,
+                splashRadius: 5.0,
                 color: 0xf43f5e
             },
             SCATTER: {
@@ -879,6 +1187,32 @@
                 pellets: 8,
                 splashRadius: 0,
                 color: 0xf59e0b
+            },
+            BLACK_HOLE_GUN: {
+                id: 'BLACK_HOLE_GUN',
+                name: 'BLACK HOLE GUN',
+                price: 100000,
+                badge: '50 DMG/SEC • 7.5m',
+                fireInterval: 2.5,
+                damage: 50,
+                speed: 34,
+                spread: 0.004,
+                pellets: 1,
+                splashRadius: 7.5,
+                color: 0xd946ef
+            },
+            VORTEX_CANNON_GUN: {
+                id: 'VORTEX_CANNON_GUN',
+                name: 'VORTEX CANNON',
+                price: 0,
+                badge: 'ABILITY',
+                fireInterval: 1.5,
+                damage: 100,
+                speed: 46,
+                spread: 0.003,
+                pellets: 1,
+                splashRadius: 6.5,
+                color: 0xf59e0b
             }
         };
 
@@ -888,10 +1222,138 @@
             CARBINE: false,
             RAILGUN: false,
             RPG: false,
-            SCATTER: false
+            SCATTER: false,
+            BLACK_HOLE_GUN: false
+        };
+
+        const ABILITY_SPECS = {
+            EMP_BLAST: {
+                id: 'EMP_BLAST',
+                name: 'EMP BLAST',
+                shortLabel: 'EMP [E]',
+                price: 0,
+                badge: 'STARTER',
+                cooldown: 8.0,
+                radius: 16.0,
+                damage: 25
+            },
+            PLASMA_BOMB: {
+                id: 'PLASMA_BOMB',
+                name: 'PLASMA BOMB',
+                shortLabel: 'BOMB [E]',
+                price: 2500,
+                badge: '100 DMG • 7.5m',
+                cooldown: 5.0,
+                radius: 7.5,
+                damage: 100
+            },
+            AEGIS_DOME: {
+                id: 'AEGIS_DOME',
+                name: 'SHIELD DOME',
+                shortLabel: 'DOME [E]',
+                price: 3500,
+                badge: '5m SHIELD • 5S',
+                cooldown: 15.0,
+                radius: 5.0,
+                duration: 5.0,
+                shieldRegen: 15
+            },
+            VORTEX_CANNON: {
+                id: 'VORTEX_CANNON',
+                name: 'VORTEX CANNON',
+                shortLabel: 'CANNON [E]',
+                price: 5000,
+                badge: '1.5S/SHOT',
+                cooldown: 15.0,
+                duration: 6.0
+            },
+            CHRONO_OVERDRIVE: {
+                id: 'CHRONO_OVERDRIVE',
+                name: 'CYBER OVERRIDE',
+                shortLabel: 'OVERRIDE [E]',
+                price: 7500,
+                badge: '+50% ALL • 5S',
+                cooldown: 20.0,
+                duration: 5.0
+            },
+            ORBITAL_STRIKE: {
+                id: 'ORBITAL_STRIKE',
+                name: 'ORBITAL STRIKE',
+                shortLabel: 'ORBITAL [E]',
+                price: 10000,
+                badge: '180 DMG • BEAM',
+                cooldown: 14.0,
+                radius: 6.5,
+                damage: 180,
+                burnDps: 75,
+                duration: 2.0
+            }
+        };
+
+        const unlockedAbilities = {
+            EMP_BLAST: true,
+            PLASMA_BOMB: false,
+            AEGIS_DOME: false,
+            VORTEX_CANNON: false,
+            CHRONO_OVERDRIVE: false,
+            ORBITAL_STRIKE: false
+        };
+
+        const MELEE_SPECS = {
+            PLASMA_BLADE: {
+                id: 'PLASMA_BLADE',
+                name: 'PLASMA BLADE',
+                price: 0,
+                badge: 'STARTER',
+                damage: 55,
+                range: 2.5,
+                knockback: 11,
+                duration: 0.24,
+                cooldown: 0.5
+            },
+            CYBER_KATANA: {
+                id: 'CYBER_KATANA',
+                name: 'CYBER KATANA',
+                price: 2500,
+                badge: '85 DMG',
+                damage: 85,
+                range: 5.0,
+                knockback: 19,
+                duration: 0.36,
+                cooldown: 1.0
+            },
+            LIGHT_CHAINSAW: {
+                id: 'LIGHT_CHAINSAW',
+                name: 'LIGHT CHAINSAW',
+                price: 2500,
+                badge: '3S • 20 DPS',
+                range: 3.0,
+                cooldown: 3.0
+            },
+            THUNDER_HAMMER: {
+                id: 'THUNDER_HAMMER',
+                name: 'THUNDER HAMMER',
+                price: 5000,
+                badge: '110 DMG • AOE',
+                damage: 110,
+                range: 4.2,
+                splashRadius: 3.5,
+                knockback: 24,
+                duration: 0.46,
+                cooldown: 1.5
+            }
+        };
+
+        const unlockedMelees = {
+            PLASMA_BLADE: true,
+            CYBER_KATANA: false,
+            LIGHT_CHAINSAW: false,
+            THUNDER_HAMMER: false
         };
 
         let equippedWeaponKey = 'PLASMA_HANDS';
+        let equippedMeleeKey = 'PLASMA_BLADE';
+        let equippedAbilityKey = 'EMP_BLAST';
         let weaponGroup = new THREE.Group();
         let weaponRailMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
         let muzzleFlashMesh = null;
@@ -899,6 +1361,122 @@
         let rightHandMesh = null;
         let plasmaHandSide = 1;
         camera.add(weaponGroup);
+
+        // First-Person Cyber Katana Viewmodel (Pulled out on F when Cyber Katana is equipped)
+        const meleeGroup = new THREE.Group();
+        meleeGroup.visible = false;
+        (function initMeleeViewmodel() {
+            const hiltMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.25 });
+            const guardMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
+            const bladeCoreMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+            const bladeEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
+
+            const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.24, 10), hiltMat);
+            grip.position.set(0, -0.08, 0);
+            meleeGroup.add(grip);
+
+            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.065), guardMat);
+            guard.position.set(0, 0.04, 0);
+            meleeGroup.add(guard);
+
+            const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.72, 0.045), bladeCoreMat);
+            bladeCore.position.set(0, 0.41, 0);
+            meleeGroup.add(bladeCore);
+
+            const bladeEdge = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.75, 0.065), bladeEdgeMat);
+            bladeEdge.position.set(0, 0.42, -0.01);
+            meleeGroup.add(bladeEdge);
+        })();
+        camera.add(meleeGroup);
+
+        // First-Person Plasma Blade (Knife) Viewmodel (Starter Melee)
+        const knifeGroup = new THREE.Group();
+        knifeGroup.visible = false;
+        (function initKnifeViewmodel() {
+            const hiltMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.25 });
+            const guardMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
+            const bladeCoreMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+            const bladeEdgeMat = new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.9 });
+
+            const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.16, 10), hiltMat);
+            grip.position.set(0, -0.05, 0);
+            knifeGroup.add(grip);
+
+            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.02, 0.045), guardMat);
+            guard.position.set(0, 0.03, 0);
+            knifeGroup.add(guard);
+
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.32, 0.036), bladeCoreMat);
+            blade.position.set(0, 0.2, 0);
+            knifeGroup.add(blade);
+
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.09, 4), bladeEdgeMat);
+            tip.position.set(0, 0.4, 0);
+            knifeGroup.add(tip);
+        })();
+        camera.add(knifeGroup);
+
+        // First-Person Light Chainsaw Viewmodel (Pulled out on F for 3s, 20 DMG/sec)
+        const chainsawGroup = new THREE.Group();
+        const chainsawTeeth = [];
+        chainsawGroup.visible = false;
+        (function initChainsawViewmodel() {
+            const motorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.25 });
+            const casingMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.35 });
+            const barMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 });
+            const toothMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+            const motor = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.24), motorMat);
+            motor.position.set(0, -0.02, 0.06);
+            chainsawGroup.add(motor);
+
+            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.16), casingMat);
+            guard.position.set(0, 0.07, 0.04);
+            chainsawGroup.add(guard);
+
+            const guideBar = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.11, 0.62), barMat);
+            guideBar.position.set(0, -0.01, -0.36);
+            chainsawGroup.add(guideBar);
+
+            for (let i = 0; i < 12; i++) {
+                const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.024, 0.032), toothMat);
+                chainsawGroup.add(tooth);
+                chainsawTeeth.push({ mesh: tooth, offset: i / 12 });
+            }
+        })();
+        camera.add(chainsawGroup);
+
+        // First-Person Thunder Hammer Viewmodel (Heavy arc-warhammer slam on F)
+        const hammerGroup = new THREE.Group();
+        hammerGroup.visible = false;
+        (function initHammerViewmodel() {
+            const shaftMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.25 });
+            const headMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.2 });
+            const arcMat = new THREE.MeshBasicMaterial({ color: 0x818cf8 });
+            const coreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.86, 10), shaftMat);
+            shaft.position.set(0, 0.14, 0);
+            hammerGroup.add(shaft);
+
+            const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.36), headMat);
+            headBlock.position.set(0, 0.54, 0);
+            hammerGroup.add(headBlock);
+
+            const frontCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.05), coreMat);
+            frontCap.position.set(0, 0.54, -0.19);
+            hammerGroup.add(frontCap);
+
+            const backCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.05), arcMat);
+            backCap.position.set(0, 0.54, 0.19);
+            hammerGroup.add(backCap);
+
+            const sideCoil = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 8, 20), arcMat);
+            sideCoil.rotation.y = Math.PI / 2;
+            sideCoil.position.set(0, 0.54, 0);
+            hammerGroup.add(sideCoil);
+        })();
+        camera.add(hammerGroup);
 
         function buildPlayerViewmodel(weaponKey = equippedWeaponKey) {
             while (weaponGroup.children.length > 0) {
@@ -910,22 +1488,33 @@
             const spec = WEAPON_SPECS[weaponKey] || WEAPON_SPECS.PLASMA_HANDS;
             weaponRailMat = new THREE.MeshBasicMaterial({ color: spec.color });
 
-            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.25 });
-            const trimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.2 });
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                metalness: 0.8,
+                roughness: 0.28
+            });
+            const trimMat = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                metalness: 0.7,
+                roughness: 0.35
+            });
 
             if (weaponKey === 'PLASMA_HANDS') {
                 function createPlasmaGauntlet(sideSign) {
                     const hand = new THREE.Group();
-                    const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.34), bodyMat);
-                    forearm.position.set(0, -0.02, 0.12);
-                    hand.add(forearm);
+                    const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.22), bodyMat);
+                    cuff.position.set(0, -0.01, 0.03);
+                    hand.add(cuff);
 
-                    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.16), trimMat);
+                    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.14), trimMat);
                     palm.position.set(0, 0, -0.08);
                     hand.add(palm);
 
-                    const energyCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 1), weaponRailMat);
-                    energyCore.position.set(0, 0.01, -0.18);
+                    const energyCore = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.065, 10, 10),
+                        weaponRailMat
+                    );
+                    energyCore.position.set(0, 0.01, -0.16);
                     hand.add(energyCore);
 
                     const halo = new THREE.Mesh(
@@ -986,6 +1575,35 @@
                 const core = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.42), weaponRailMat);
                 core.position.set(0, 0.08, -0.18);
                 weaponGroup.add(core);
+            } else if (weaponKey === 'BLACK_HOLE_GUN') {
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.72), bodyMat);
+                weaponGroup.add(chassis);
+                const ringA = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 20), weaponRailMat);
+                ringA.position.set(0, 0.02, -0.45);
+                weaponGroup.add(ringA);
+                const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.015, 8, 20), weaponRailMat);
+                ringB.position.set(0, 0.02, -0.62);
+                weaponGroup.add(ringB);
+                const coreOrb = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.055, 10, 10),
+                    new THREE.MeshBasicMaterial({ color: 0x090d16 })
+                );
+                coreOrb.position.set(0, 0.02, -0.53);
+                weaponGroup.add(coreOrb);
+            } else if (weaponKey === 'VORTEX_CANNON_GUN') {
+                const cannonBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 1.05, 14), bodyMat);
+                cannonBody.rotation.x = Math.PI / 2;
+                cannonBody.position.set(0, 0.03, -0.18);
+                weaponGroup.add(cannonBody);
+                const muzzleRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.024, 8, 24), weaponRailMat);
+                muzzleRing.position.set(0, 0.03, -0.68);
+                weaponGroup.add(muzzleRing);
+                const midCoil = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.02, 8, 24), weaponRailMat);
+                midCoil.position.set(0, 0.03, -0.34);
+                weaponGroup.add(midCoil);
+                const coreGlow = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), weaponRailMat);
+                coreGlow.position.set(0, 0.03, -0.62);
+                weaponGroup.add(coreGlow);
             } else {
                 const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 0.62), bodyMat);
                 weaponGroup.add(receiver);
@@ -1539,7 +2157,17 @@
             fireTimer: 0,
             dashCooldown: 0,
             dashTimer: 0,
+            meleeCooldown: 0,
+            meleeTimer: 0,
+            meleeHitApplied: false,
+            chainsawCooldown: 0,
+            chainsawTimer: 0,
+            chainsawDamageAccum: 0,
+            chainsawSoundTimer: 0,
+            chainsawPhase: 0,
             empCooldown: 0,
+            vortexCannonTimer: 0,
+            chronoOverdriveTimer: 0,
             overclockTimer: 0,
             damageAmpTimer: 0,
             recoilBloom: 0
@@ -1550,6 +2178,9 @@
         let particles = [];
         let powerups = [];
         let activeShockwaves = [];
+        let blackHoles = [];
+        let orbitalBeams = [];
+        let aegisDomes = [];
 
         const BOT_ARCHETYPES = {
             RPG_HEAVY: {
@@ -1600,9 +2231,9 @@
                     this.label = 'JUGGERNAUT BOSS';
                     this.radius = 1.25;
                     this.height = 3.2;
-                    this.maxHp = 950 + (bossCycle - 1) * 350;
+                    this.maxHp = 250 + (bossCycle - 1) * 50;
                     this.hp = this.maxHp;
-                    this.maxShield = 250 + (bossCycle - 1) * 100;
+                    this.maxShield = 100 + (bossCycle - 1) * 25;
                     this.shield = this.maxShield;
                     this.speed = 6.2;
                     this.fireRate = 0.11;
@@ -1815,6 +2446,34 @@
                 this.vel.z *= Math.pow(0.06, dt);
 
                 if (this.stunTimer <= 0 && gameState === 'PLAYING') {
+                    let targetPos = new THREE.Vector3(playerState.pos.x, 0, playerState.pos.z);
+                    let targetAimPoint = new THREE.Vector3(
+                        playerState.pos.x,
+                        playerState.feetY + playerState.eyeHeight * 0.78,
+                        playerState.pos.z
+                    );
+                    let bestDist = Math.hypot(playerState.pos.x - this.pos.x, playerState.pos.z - this.pos.z);
+
+                    if (gameMode === 'FFA') {
+                        for (const other of bots) {
+                            if (other === this || other.hp <= 0) continue;
+                            const d = Math.hypot(other.pos.x - this.pos.x, other.pos.z - this.pos.z);
+                            if (d < bestDist * 1.15) {
+                                bestDist = d;
+                                targetPos.set(other.pos.x, 0, other.pos.z);
+                                targetAimPoint.set(other.pos.x, other.feetY + other.height * 0.58, other.pos.z);
+                            }
+                        }
+                    }
+
+                    const toTarget = new THREE.Vector3(
+                        targetPos.x - this.pos.x,
+                        0,
+                        targetPos.z - this.pos.z
+                    );
+                    const dist = toTarget.length();
+                    const dir = dist > 0.01 ? toTarget.clone().divideScalar(dist) : new THREE.Vector3(0, 0, 1);
+
                     const targetYaw = Math.atan2(dir.x, dir.z);
                     this.group.rotation.y = targetYaw;
 
@@ -1835,12 +2494,7 @@
                     this.pos.z += (dir.z * moveSpeed + strafeVec.z * this.speed * 0.55) * dt;
 
                     const eyeOrigin = new THREE.Vector3(this.pos.x, this.feetY + (this.isBoss ? 2.1 : 1.45), this.pos.z);
-                    const playerTarget = new THREE.Vector3(
-                        playerState.pos.x,
-                        playerState.feetY + playerState.eyeHeight * 0.78,
-                        playerState.pos.z
-                    );
-                    const hasLOS = !segmentIntersectsAnyBox(eyeOrigin, playerTarget);
+                    const hasLOS = !segmentIntersectsAnyBox(eyeOrigin, targetAimPoint);
 
                     if (this.isBoss && this.minigunBarrels) {
                         this.minigunBarrels.rotation.z += dt * (hasLOS ? 18 : 4);
@@ -1849,7 +2503,7 @@
                     this.fireCooldown -= dt;
                     if (hasLOS && this.fireCooldown <= 0 && dist < 48) {
                         this.fireCooldown = this.fireRate;
-                        const aimDir = playerTarget.clone().sub(eyeOrigin).normalize();
+                        const aimDir = targetAimPoint.clone().sub(eyeOrigin).normalize();
                         const spreadAmt = this.isBoss ? 0.055 : (this.archetypeKey === 'SNIPER' ? 0.008 : 0.03);
                         aimDir.x += (Math.random() - 0.5) * spreadAmt;
                         aimDir.y += (Math.random() - 0.5) * spreadAmt;
@@ -1867,7 +2521,8 @@
                             this.damage,
                             'BOT',
                             pType,
-                            this.isBoss ? 0 : (this.splashRadius || 0)
+                            this.isBoss ? 0 : (this.splashRadius || 0),
+                            this
                         );
                     }
                 }
@@ -1940,7 +2595,7 @@
         // ==========================================
         // 7. PROJECTILES, EXPLOSIONS & POWERUPS
         // ==========================================
-        function spawnProjectile3D(origin, dir, speed, damage, owner, weaponType = 'CARBINE', splashRadius = 0) {
+        function spawnProjectile3D(origin, dir, speed, damage, owner, weaponType = 'CARBINE', splashRadius = 0, sourceBot = null) {
             let geo = sharedGeos.bolt;
             let mat = owner === 'PLAYER' ? sharedMats.playerBolt : sharedMats.enemyBolt;
 
@@ -1952,6 +2607,12 @@
                 mat = owner === 'PLAYER' ? sharedMats.rocketBolt : sharedMats.enemyRocket;
             } else if (weaponType === 'SCATTER') {
                 geo = sharedGeos.pellet;
+                mat = sharedMats.overclockBolt;
+            } else if (weaponType === 'BLACK_HOLE_GUN') {
+                geo = sharedGeos.singularityOrb;
+                mat = sharedMats.singularityBolt;
+            } else if (weaponType === 'VORTEX_CANNON_GUN') {
+                geo = sharedGeos.singularityOrb;
                 mat = sharedMats.overclockBolt;
             } else if (weaponType === 'BOSS_MINIGUN') {
                 geo = sharedGeos.bolt;
@@ -1972,6 +2633,7 @@
                 vel: dir.clone().multiplyScalar(speed),
                 damage,
                 owner,
+                sourceBot,
                 weaponType,
                 splashRadius,
                 life: 3.2
@@ -1985,21 +2647,22 @@
                 mesh.position.copy(pos);
                 scene.add(mesh);
                 const vel = new THREE.Vector3(
-                    (Math.random() - 0.5) * 16,
-                    Math.random() * 11 + 2,
-                    (Math.random() - 0.5) * 16
+                    (Math.random() - 0.5) * 18,
+                    Math.random() * 14 + 2,
+                    (Math.random() - 0.5) * 18
                 );
-                particles.push({ mesh, vel, life: 0.35 + Math.random() * 0.25 });
+                particles.push({ mesh, vel, life: 0.42 + Math.random() * 0.25 });
             }
         }
 
-        function detonateRocketSplash(center, radius, maxDamage, owner) {
+        function detonateRocketSplash(center, radius, maxDamage, owner, sourceBot = null) {
             sfx.playExplosion();
             spawnExplosion3D(center, 0xf97316, 20);
 
-            if (owner === 'PLAYER') {
+            if (owner === 'PLAYER' || gameMode === 'FFA') {
                 for (let j = bots.length - 1; j >= 0; j--) {
                     const b = bots[j];
+                    if (owner === 'BOT' && b === sourceBot) continue;
                     const bCenter = new THREE.Vector3(b.pos.x, b.feetY + b.height * 0.5, b.pos.z);
                     const diff = bCenter.clone().sub(center);
                     const dist = diff.length();
@@ -2009,14 +2672,21 @@
                         const pushDir = diff.setY(0).lengthSq() > 0.001 ? diff.normalize() : new THREE.Vector3(0, 0, 1);
                         const killed = b.takeDamage(dmg, pushDir, 22 * falloff);
                         if (killed) {
-                            handleBotKilled(b, j);
-                        } else {
+                            if (owner === 'PLAYER') {
+                                handleBotKilled(b, j);
+                            } else {
+                                bots.splice(j, 1);
+                                addKillFeedItem(`${sourceBot ? sourceBot.label : 'BOT'} ELIMINATED ${b.label}`);
+                            }
+                        } else if (owner === 'PLAYER') {
                             showHitmarker(false);
                             sfx.playHit(false);
                         }
                     }
                 }
-            } else {
+            }
+
+            if (owner === 'BOT') {
                 const pCenter = new THREE.Vector3(playerState.pos.x, playerState.feetY + 1.0, playerState.pos.z);
                 const diff = pCenter.sub(center);
                 const dist = diff.length();
@@ -2027,262 +2697,965 @@
             }
         }
 
+        function spawnBlackHole3D(centerPos, dps = 50) {
+            sfx.playShockwave();
+            const group = new THREE.Group();
+            group.position.copy(centerPos);
+            // Keep singularity slightly above floor so the 2m sphere is clearly visible
+            if (group.position.y < 1.1) {
+                group.position.y = 1.1;
+            }
+
+            // 2-meter diameter sphere (radius = 1.0m)
+            const eventHorizon = new THREE.Mesh(
+                new THREE.SphereGeometry(1.0, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0x020617 })
+            );
+            group.add(eventHorizon);
+
+            // Glowing accretion halo around the 2m black hole
+            const innerHalo = new THREE.Mesh(
+                new THREE.SphereGeometry(1.12, 18, 18),
+                new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.35, wireframe: true })
+            );
+            group.add(innerHalo);
+
+            const accretionDisk = new THREE.Mesh(
+                new THREE.TorusGeometry(1.55, 0.08, 8, 32),
+                new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.85 })
+            );
+            accretionDisk.rotation.x = Math.PI / 2.4;
+            group.add(accretionDisk);
+
+            // 7.5-meter gravitational pull perimeter ring
+            const pullRingGeo = new THREE.RingGeometry(7.35, 7.5, 48);
+            pullRingGeo.rotateX(-Math.PI / 2);
+            const pullRing = new THREE.Mesh(
+                pullRingGeo,
+                new THREE.MeshBasicMaterial({ color: 0xd946ef, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+            );
+            pullRing.position.y = -group.position.y + 0.08;
+            group.add(pullRing);
+
+            scene.add(group);
+            blackHoles.push({
+                group,
+                innerHalo,
+                accretionDisk,
+                pos: group.position.clone(),
+                pullRadius: 7.5,
+                dps: dps,
+                life: 5.0,
+                damageAccum: 0
+            });
+        }
+
+        function updateBlackHoles(dt) {
+            for (let i = blackHoles.length - 1; i >= 0; i--) {
+                const bh = blackHoles[i];
+                bh.life -= dt;
+                bh.innerHalo.rotation.y += dt * 3.5;
+                bh.innerHalo.rotation.x += dt * 2.0;
+                bh.accretionDisk.rotation.z += dt * 6.0;
+
+                // Accumulate 50 DMG per second (applied in smooth ticks)
+                bh.damageAccum += bh.dps * dt;
+                const tickDmg = Math.floor(bh.damageAccum);
+                if (tickDmg >= 1) {
+                    bh.damageAccum -= tickDmg;
+                }
+
+                for (let j = bots.length - 1; j >= 0; j--) {
+                    const b = bots[j];
+                    const dx = bh.pos.x - b.pos.x;
+                    const dz = bh.pos.z - b.pos.z;
+                    const horizDist = Math.hypot(dx, dz);
+
+                    if (horizDist <= bh.pullRadius) {
+                        // Strong gravitational suction toward the black hole center
+                        if (horizDist > 0.35) {
+                            const pullStrength = (1 - horizDist / bh.pullRadius) * 16 + 9;
+                            const nx = dx / horizDist;
+                            const nz = dz / horizDist;
+                            b.pos.x += nx * pullStrength * dt;
+                            b.pos.z += nz * pullStrength * dt;
+                            resolve3DHorizontalCollision(b.pos, b.feetY, b.radius, b.height);
+                        }
+
+                        if (tickDmg >= 1) {
+                            const killed = b.takeDamage(tickDmg, null, 0);
+                            if (killed) {
+                                handleBotKilled(b, j);
+                            } else if (Math.random() < 0.25) {
+                                showHitmarker(false);
+                            }
+                        }
+                    }
+                }
+
+                if (bh.life <= 0) {
+                    spawnExplosion3D(bh.pos, 0xd946ef, 18);
+                    scene.remove(bh.group);
+                    blackHoles.splice(i, 1);
+                }
+            }
+        }
+
+        function getOrbitalTargetFloorPoint() {
+            const origin = camera.position.clone();
+            const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+            const maxRange = 46;
+            const stepSize = 0.45;
+            const steps = Math.floor(maxRange / stepSize);
+            let impactPos = new THREE.Vector3(
+                Math.max(-ARENA_HALF + 2, Math.min(ARENA_HALF - 2, origin.x + dir.x * 22)),
+                0,
+                Math.max(-ARENA_HALF + 2, Math.min(ARENA_HALF - 2, origin.z + dir.z * 22))
+            );
+
+            for (let s = 1; s <= steps; s++) {
+                const pt = origin.clone().addScaledVector(dir, s * stepSize);
+                if (Math.abs(pt.x) >= ARENA_HALF - 0.5 || Math.abs(pt.z) >= ARENA_HALF - 0.5) {
+                    impactPos.set(
+                        Math.max(-ARENA_HALF + 1.5, Math.min(ARENA_HALF - 1.5, pt.x)),
+                        0,
+                        Math.max(-ARENA_HALF + 1.5, Math.min(ARENA_HALF - 1.5, pt.z))
+                    );
+                    break;
+                }
+
+                // Check direct enemy hit to snap beam to the floor directly beneath them
+                let hitBot = false;
+                for (const b of bots) {
+                    const horiz = Math.hypot(pt.x - b.pos.x, pt.z - b.pos.z);
+                    if (horiz <= b.radius + 0.4 && pt.y >= b.feetY && pt.y <= b.feetY + b.height + 0.4) {
+                        impactPos.set(b.pos.x, b.feetY, b.pos.z);
+                        hitBot = true;
+                        break;
+                    }
+                }
+                if (hitBot) break;
+
+                // Check floor hit
+                if (pt.y <= 0.1) {
+                    impactPos.set(pt.x, 0, pt.z);
+                    break;
+                }
+
+                // Check elevated platforms or obstacle tops
+                let hitStructure = false;
+                for (const box of obstacleBoxes) {
+                    if (pt.x > box.minX && pt.x < box.maxX && pt.z > box.minZ && pt.z < box.maxZ && pt.y >= box.minY && pt.y <= box.maxY) {
+                        impactPos.set(pt.x, box.isPlatform && box.maxY <= 8 ? box.maxY : 0, pt.z);
+                        hitStructure = true;
+                        break;
+                    }
+                }
+                if (hitStructure) break;
+            }
+
+            return impactPos;
+        }
+
+        function spawnOrbitalStrike3D(floorPos, radius, impactDamage, burnDps, duration) {
+            sfx.playShockwave();
+            sfx.playExplosion();
+
+            const beamHeight = 160;
+            const group = new THREE.Group();
+            group.position.set(floorPos.x, floorPos.y, floorPos.z);
+
+            // Blinding white-cyan inner space laser core
+            const coreGeo = new THREE.CylinderGeometry(0.95, 1.15, beamHeight, 18, 1, true);
+            coreGeo.translate(0, beamHeight / 2, 0);
+            const coreMat = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.95,
+                side: THREE.DoubleSide
+            });
+            const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+            group.add(coreMesh);
+
+            // Outer celestial cyan-blue light column
+            const outerGeo = new THREE.CylinderGeometry(2.6, 3.2, beamHeight, 24, 1, true);
+            outerGeo.translate(0, beamHeight / 2, 0);
+            const outerMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.42,
+                side: THREE.DoubleSide
+            });
+            const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+            group.add(outerMesh);
+
+            // Scorched ground blast ring on the floor
+            const groundRingGeo = new THREE.RingGeometry(radius - 0.35, radius, 48);
+            groundRingGeo.rotateX(-Math.PI / 2);
+            const groundRingMat = new THREE.MeshBasicMaterial({
+                color: 0x7dd3fc,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.9
+            });
+            const groundRing = new THREE.Mesh(groundRingGeo, groundRingMat);
+            groundRing.position.y = 0.08;
+            group.add(groundRing);
+
+            // Inner glowing floor disc
+            const discGeo = new THREE.CircleGeometry(radius * 0.85, 36);
+            discGeo.rotateX(-Math.PI / 2);
+            const discMat = new THREE.MeshBasicMaterial({
+                color: 0x0ea5e9,
+                transparent: true,
+                opacity: 0.32
+            });
+            const discMesh = new THREE.Mesh(discGeo, discMat);
+            discMesh.position.y = 0.05;
+            group.add(discMesh);
+
+            scene.add(group);
+            spawnExplosion3D(new THREE.Vector3(floorPos.x, floorPos.y + 0.6, floorPos.z), 0x38bdf8, 28);
+
+            // Immediate orbital impact strike damage
+            let hitCount = 0;
+            for (let j = bots.length - 1; j >= 0; j--) {
+                const b = bots[j];
+                const dx = b.pos.x - floorPos.x;
+                const dz = b.pos.z - floorPos.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist <= radius + b.radius) {
+                    hitCount++;
+                    const pushDir = dist > 0.01 ? new THREE.Vector3(dx / dist, 0, dz / dist) : new THREE.Vector3(0, 0, 1);
+                    const killed = b.takeDamage(impactDamage, pushDir, 20);
+                    if (killed) {
+                        handleBotKilled(b, j);
+                    } else {
+                        showHitmarker(false);
+                        sfx.playHit(false);
+                    }
+                }
+            }
+
+            orbitalBeams.push({
+                group,
+                coreMesh,
+                outerMesh,
+                groundRing,
+                discMesh,
+                pos: floorPos.clone(),
+                radius,
+                burnDps,
+                age: 0,
+                duration,
+                burnAccum: 0
+            });
+
+            showBuffBanner(hitCount > 0 ? `ORBITAL STRIKE: ${hitCount} HOSTILES SCORCHED (${impactDamage} DMG)` : 'ORBITAL BEAM DEPLOYED');
+        }
+
+        function updateOrbitalBeams(dt) {
+            for (let i = orbitalBeams.length - 1; i >= 0; i--) {
+                const beam = orbitalBeams[i];
+                beam.age += dt;
+                const progress = Math.min(1, beam.age / beam.duration);
+                const fade = 1 - progress;
+
+                // Pulse & taper the beam of light from space as it dissipates
+                const pulse = 0.92 + Math.sin(beam.age * 38) * 0.12;
+                beam.coreMesh.scale.set(Math.max(0.05, fade * pulse), 1, Math.max(0.05, fade * pulse));
+                beam.outerMesh.scale.set(Math.max(0.1, (0.4 + fade * 0.6) * pulse), 1, Math.max(0.1, (0.4 + fade * 0.6) * pulse));
+                beam.outerMesh.rotation.y += dt * 4.5;
+                beam.coreMesh.material.opacity = fade * 0.95;
+                beam.outerMesh.material.opacity = fade * 0.45;
+                beam.groundRing.material.opacity = fade * 0.9;
+                beam.discMesh.material.opacity = fade * 0.35;
+
+                // Lingering plasma burn inside the beam column
+                beam.burnAccum += beam.burnDps * dt;
+                const tickDmg = Math.floor(beam.burnAccum);
+                if (tickDmg >= 1) {
+                    beam.burnAccum -= tickDmg;
+                    for (let j = bots.length - 1; j >= 0; j--) {
+                        const b = bots[j];
+                        const dist = Math.hypot(b.pos.x - beam.pos.x, b.pos.z - beam.pos.z);
+                        if (dist <= beam.radius + b.radius) {
+                            const killed = b.takeDamage(tickDmg, null, 0);
+                            if (killed) {
+                                handleBotKilled(b, j);
+                            } else if (Math.random() < 0.3) {
+                                showHitmarker(false);
+                            }
+                        }
+                    }
+                }
+
+                if (beam.age >= beam.duration) {
+                    scene.remove(beam.group);
+                    beam.coreMesh.geometry.dispose();
+                    beam.coreMesh.material.dispose();
+                    beam.outerMesh.geometry.dispose();
+                    beam.outerMesh.material.dispose();
+                    beam.groundRing.geometry.dispose();
+                    beam.groundRing.material.dispose();
+                    beam.discMesh.geometry.dispose();
+                    beam.discMesh.material.dispose();
+                    orbitalBeams.splice(i, 1);
+                }
+            }
+        }
+
         function spawnPowerup3D(x, y, z) {
             const types = [
-                { type: 'HEAL', label: '+50 CHASSIS HP', color: 0x10b981 },
+                { type: 'HEAL', label: '+50 HP NANITES', color: 0x10b981 },
                 { type: 'SHIELD', label: '+60 ENERGY SHIELD', color: 0x38bdf8 },
-                { type: 'OVERCLOCK', label: 'OVERCLOCK (+50% FIRE RATE)', color: 0xfbbf24 },
-                { type: 'DAMAGE', label: 'AMP CORE (+50% DAMAGE)', color: 0xf43f5e }
+                { type: 'OVERCLOCK', label: 'OVERCLOCK (+50% FIRE RATE)', color: 0xf59e0b },
+                { type: 'DAMAGE', label: 'DAMAGE AMP (+50% DMG)', color: 0xf43f5e }
             ];
-            const pick = types[Math.floor(Math.random() * types.length)];
+            const chosen = types[Math.floor(Math.random() * types.length)];
             const group = new THREE.Group();
+            group.position.set(x, y + 0.95, z);
 
             const core = new THREE.Mesh(
                 new THREE.OctahedronGeometry(0.42, 0),
-                new THREE.MeshBasicMaterial({ color: pick.color })
+                new THREE.MeshBasicMaterial({ color: chosen.color })
             );
             group.add(core);
 
             const ring = new THREE.Mesh(
                 new THREE.TorusGeometry(0.62, 0.04, 8, 20),
-                new THREE.MeshBasicMaterial({ color: pick.color, transparent: true, opacity: 0.75 })
+                new THREE.MeshBasicMaterial({ color: chosen.color, transparent: true, opacity: 0.75 })
             );
             ring.rotation.x = Math.PI / 2;
             group.add(ring);
 
-            const baseY = y + 0.9;
-            group.position.set(x, baseY, z);
             scene.add(group);
-
             powerups.push({
                 group,
-                type: pick.type,
-                label: pick.label,
-                baseY,
-                phase: Math.random() * Math.PI * 2
+                baseY: y + 0.95,
+                phase: Math.random() * Math.PI * 2,
+                type: chosen.type,
+                label: chosen.label
             });
         }
 
-        // ==========================================
-        // 8. PLAYER ACTIONS: SHOOT, DASH, EMP
-        // ==========================================
+        function spawnAegisDome3D(centerPos, radius, duration, shieldRegen) {
+            sfx.playShockwave();
+            const group = new THREE.Group();
+            group.position.set(centerPos.x, centerPos.y, centerPos.z);
+
+            const domeGeo = new THREE.SphereGeometry(radius, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2);
+            const domeMat = new THREE.MeshBasicMaterial({
+                color: 0x22d3ee,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide
+            });
+            const domeMesh = new THREE.Mesh(domeGeo, domeMat);
+            group.add(domeMesh);
+
+            const wireGeo = new THREE.SphereGeometry(radius + 0.02, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: 0x67e8f9,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.45
+            });
+            const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+            group.add(wireMesh);
+
+            const baseRingGeo = new THREE.RingGeometry(radius - 0.2, radius, 48);
+            baseRingGeo.rotateX(-Math.PI / 2);
+            const baseRingMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.9
+            });
+            const baseRing = new THREE.Mesh(baseRingGeo, baseRingMat);
+            baseRing.position.y = 0.08;
+            group.add(baseRing);
+
+            scene.add(group);
+            aegisDomes.push({
+                group,
+                domeMesh,
+                wireMesh,
+                baseRing,
+                pos: centerPos.clone(),
+                radius,
+                age: 0,
+                duration,
+                shieldRegen
+            });
+            showBuffBanner(`SHIELD DOME DEPLOYED (${duration.toFixed(0)}S • +${shieldRegen} SP/S)`);
+        }
+
+        function updateAegisDomes(dt) {
+            for (let i = aegisDomes.length - 1; i >= 0; i--) {
+                const dome = aegisDomes[i];
+                dome.age += dt;
+                const remaining = Math.max(0, dome.duration - dome.age);
+                const fade = remaining < 1.0 ? remaining : 1.0;
+
+                // Keep the 5-meter Shield Dome centered around the player
+                dome.pos.set(playerState.pos.x, playerState.feetY, playerState.pos.z);
+                dome.group.position.copy(dome.pos);
+
+                dome.wireMesh.rotation.y += dt * 0.6;
+                dome.domeMesh.material.opacity = 0.22 * fade;
+                dome.wireMesh.material.opacity = 0.45 * fade;
+                dome.baseRing.material.opacity = 0.9 * fade;
+
+                // Recharge player shield while protected by the dome
+                playerState.shield = Math.min(playerState.maxShield, playerState.shield + dome.shieldRegen * dt);
+
+                // Block incoming enemy projectiles hitting the dome perimeter
+                for (let j = projectiles.length - 1; j >= 0; j--) {
+                    const p = projectiles[j];
+                    if (p.owner !== 'BOT') continue;
+                    const dx = p.pos.x - dome.pos.x;
+                    const dy = p.pos.y - dome.pos.y;
+                    const dz = p.pos.z - dome.pos.z;
+                    const dist3D = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    if (dy >= -0.2 && dist3D <= dome.radius + 0.25) {
+                        spawnExplosion3D(p.pos, 0x22d3ee, 6);
+                        scene.remove(p.mesh);
+                        projectiles.splice(j, 1);
+                    }
+                }
+
+                if (dome.age >= dome.duration) {
+                    scene.remove(dome.group);
+                    dome.domeMesh.geometry.dispose();
+                    dome.domeMesh.material.dispose();
+                    dome.wireMesh.geometry.dispose();
+                    dome.wireMesh.material.dispose();
+                    dome.baseRing.geometry.dispose();
+                    dome.baseRing.material.dispose();
+                    aegisDomes.splice(i, 1);
+                }
+            }
+        }
+
         function showBuffBanner(text) {
-            const el = document.getElementById('buff-banner');
-            el.textContent = text;
-            el.style.opacity = '1';
-            clearTimeout(bannerTimeout);
+            const banner = document.getElementById('buff-banner');
+            if (!banner) return;
+            banner.textContent = text;
+            banner.style.opacity = '1';
+            if (bannerTimeout) clearTimeout(bannerTimeout);
             bannerTimeout = setTimeout(() => {
-                el.style.opacity = '0';
+                banner.style.opacity = '0';
             }, 2200);
         }
 
         function showHitmarker(isKill = false) {
             const hm = document.getElementById('hitmarker');
+            if (!hm) return;
+            const lines = hm.querySelectorAll('div');
+            lines.forEach(line => {
+                line.style.backgroundColor = isKill ? '#fbbf24' : '#f43f5e';
+            });
             hm.style.opacity = '1';
-            hm.style.transform = `translate(-50%, -50%) rotate(45deg) scale(${isKill ? 1.35 : 1.0})`;
             setTimeout(() => {
                 hm.style.opacity = '0';
-            }, 110);
+            }, isKill ? 180 : 110);
         }
 
         function addKillFeedItem(text) {
             const feed = document.getElementById('kill-feed');
+            if (!feed) return;
             const item = document.createElement('div');
-            item.className = 'hud-glass rounded-lg px-2.5 py-1 text-[11px] font-orbitron font-bold text-amber-300';
+            item.className = 'hud-glass rounded-lg px-2.5 py-1 text-[11px] font-orbitron font-bold text-amber-300 border-amber-400/40';
             item.textContent = text;
-            feed.prepend(item);
-            while (feed.children.length > 4) feed.removeChild(feed.lastChild);
+            feed.appendChild(item);
+            while (feed.children.length > 4) {
+                feed.removeChild(feed.firstChild);
+            }
             setTimeout(() => {
-                if (item.parentNode) item.remove();
+                if (item.parentNode === feed) {
+                    feed.removeChild(item);
+                }
             }, 3500);
         }
 
         function handleBotKilled(bot, index) {
             bots.splice(index, 1);
             killsCount++;
-            const earned = bot.isBoss ? 1000 : 150;
-            totalScore += earned;
-            bankPoints += earned;
-            saveShopProgress();
+            const ptsEarned = bot.isBoss ? 1000 : 150;
+            totalScore += ptsEarned;
+            bankPoints += ptsEarned;
             showHitmarker(true);
             sfx.playHit(true);
-            addKillFeedItem(`ELIMINATED ${bot.label}`);
-
-            if (bot.isBoss) {
-                playerState.hp = Math.min(playerState.maxHp, playerState.hp + 50);
-                playerState.shield = Math.min(playerState.maxShield, playerState.shield + 60);
-                showBuffBanner('BOSS DEFEATED! +50 HP & +60 SHIELD');
-            }
+            addKillFeedItem(`ELIMINATED ${bot.label} (+${ptsEarned} PTS)`);
         }
 
         function firePlayerWeapon() {
-            if (gameState !== 'PLAYING' || playerState.fireTimer > 0) return;
+            if (gameState !== 'PLAYING' || playerState.fireTimer > 0 || playerState.meleeTimer > 0 || playerState.chainsawTimer > 0) return;
 
-            const spec = WEAPON_SPECS[equippedWeaponKey] || WEAPON_SPECS.PLASMA_HANDS;
-            const rateMult = playerState.overclockTimer > 0 ? 1.5 : 1.0;
-            const dmgMult = playerState.damageAmpTimer > 0 ? 1.5 : 1.0;
+            const activeKey = playerState.vortexCannonTimer > 0 ? 'VORTEX_CANNON_GUN' : equippedWeaponKey;
+            const spec = WEAPON_SPECS[activeKey] || WEAPON_SPECS.PLASMA_HANDS;
+            const rateMult = (playerState.overclockTimer > 0 ? 1.5 : 1.0) * (playerState.chronoOverdriveTimer > 0 ? 1.5 : 1.0);
+            const dmgMult = (playerState.damageAmpTimer > 0 ? 1.5 : 1.0) * (playerState.chronoOverdriveTimer > 0 ? 1.5 : 1.0);
 
             playerState.fireTimer = spec.fireInterval / rateMult;
-            sfx.playShoot(spec.id);
+            sfx.playShoot(activeKey);
 
             const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-            const rightVec = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
-            const muzzleOrigin = camera.position.clone().addScaledVector(forward, 0.75);
-            muzzleOrigin.y -= 0.14;
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
+            const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
 
-            if (spec.id === 'PLASMA_HANDS') {
-                plasmaHandSide *= -1;
+            const origin = camera.position.clone()
+                .addScaledVector(forward, 0.75)
+                .addScaledVector(up, -0.14);
+
+            if (activeKey === 'PLASMA_HANDS') {
+                origin.addScaledVector(right, plasmaHandSide * 0.32);
                 const activeHand = plasmaHandSide > 0 ? rightHandMesh : leftHandMesh;
                 if (activeHand) {
                     activeHand.position.z = -0.34;
                 }
-                muzzleOrigin.addScaledVector(rightVec, plasmaHandSide * 0.24);
                 if (muzzleFlashMesh) {
                     muzzleFlashMesh.position.set(plasmaHandSide * 0.34, -0.25, -0.66);
-                    muzzleFlashMesh.material.opacity = 0.95;
+                    muzzleFlashMesh.material.opacity = 0.85;
                     setTimeout(() => {
                         if (muzzleFlashMesh) muzzleFlashMesh.material.opacity = 0;
-                    }, 45);
+                    }, 55);
                 }
+                plasmaHandSide *= -1;
             } else {
-                weaponGroup.position.z = -0.38;
+                origin.addScaledVector(right, 0.24);
+                weaponGroup.position.z = -0.4;
                 if (muzzleFlashMesh) {
-                    muzzleFlashMesh.material.opacity = 0.95;
+                    muzzleFlashMesh.material.opacity = 0.85;
                     setTimeout(() => {
                         if (muzzleFlashMesh) muzzleFlashMesh.material.opacity = 0;
-                    }, 45);
+                    }, 55);
                 }
             }
 
-            const dynamicSpread = spec.spread + playerState.recoilBloom * 0.018;
-
-            for (let p = 0; p < spec.pellets; p++) {
+            const totalSpread = spec.spread + playerState.recoilBloom * 0.018;
+            for (let i = 0; i < spec.pellets; i++) {
                 const shotDir = forward.clone();
-                shotDir.x += (Math.random() - 0.5) * dynamicSpread;
-                shotDir.y += (Math.random() - 0.5) * dynamicSpread;
-                shotDir.z += (Math.random() - 0.5) * dynamicSpread;
+                shotDir.x += (Math.random() - 0.5) * totalSpread;
+                shotDir.y += (Math.random() - 0.5) * totalSpread;
+                shotDir.z += (Math.random() - 0.5) * totalSpread;
                 shotDir.normalize();
 
                 spawnProjectile3D(
-                    muzzleOrigin,
+                    origin,
                     shotDir,
                     spec.speed,
                     Math.round(spec.damage * dmgMult),
                     'PLAYER',
-                    spec.id,
+                    activeKey,
                     spec.splashRadius
                 );
             }
 
-            const kick = spec.id === 'RPG' ? 0.042 : (spec.id === 'RAILGUN' ? 0.036 : (spec.id === 'SCATTER' ? 0.032 : 0.011));
-            playerState.pitch = Math.min(Math.PI / 2 - 0.06, playerState.pitch + kick);
-            playerState.recoilBloom = Math.min(1.0, playerState.recoilBloom + (spec.id === 'CARBINE' ? 0.24 : 0.65));
+            // Apply weapon recoil kick & bloom
+            const kickAmt = activeKey === 'RPG' || activeKey === 'VORTEX_CANNON_GUN' ? 0.038 : (activeKey === 'RAILGUN' || activeKey === 'BLACK_HOLE_GUN' ? 0.032 : 0.012);
+            playerState.pitch = Math.min(Math.PI / 2 - 0.06, playerState.pitch + kickAmt);
+            playerState.recoilBloom = Math.min(1.0, playerState.recoilBloom + 0.28);
         }
 
         function triggerPlayerDash() {
-            if (gameState !== 'PLAYING' || playerState.dashCooldown > 0 || playerState.dashTimer > 0) return;
+            if (gameState !== 'PLAYING' || playerState.dashCooldown > 0) return;
+            playerState.dashCooldown = 2.4;
+            playerState.dashTimer = 0.18;
+
             const forward = new THREE.Vector3(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw)).normalize();
             const right = new THREE.Vector3(Math.cos(playerState.yaw), 0, -Math.sin(playerState.yaw)).normalize();
 
-            const dashVec = new THREE.Vector3();
-            if (keys['KeyW'] || keys['ArrowUp']) dashVec.add(forward);
-            if (keys['KeyS'] || keys['ArrowDown']) dashVec.sub(forward);
-            if (keys['KeyD'] || keys['ArrowRight']) dashVec.add(right);
-            if (keys['KeyA'] || keys['ArrowLeft']) dashVec.sub(right);
-            if (dashVec.lengthSq() < 0.01) dashVec.copy(forward);
-            dashVec.normalize();
+            let forwardAmt = 0;
+            let rightAmt = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) forwardAmt += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) forwardAmt -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) rightAmt += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) rightAmt -= 1;
 
-            playerState.vel.x = dashVec.x * 34;
-            playerState.vel.z = dashVec.z * 34;
-            playerState.dashTimer = 0.2;
-            playerState.dashCooldown = 1.8;
+            const dashDir = new THREE.Vector3();
+            dashDir.addScaledVector(forward, forwardAmt);
+            dashDir.addScaledVector(right, rightAmt);
+            if (dashDir.lengthSq() < 0.001) {
+                dashDir.copy(forward);
+            } else {
+                dashDir.normalize();
+            }
+
+            playerState.vel.x = dashDir.x * 34;
+            playerState.vel.z = dashDir.z * 34;
             sfx.playJump(false);
         }
 
-        function triggerPlayerEMP() {
-            if (gameState !== 'PLAYING' || playerState.empCooldown > 0) return;
-            playerState.empCooldown = 6.5;
-            sfx.playShockwave();
+        function triggerPlayerMelee() {
+            if (gameState !== 'PLAYING' || playerState.meleeCooldown > 0 || playerState.meleeTimer > 0 || playerState.chainsawTimer > 0) return;
 
-            const domeGeo = new THREE.SphereGeometry(1, 20, 14);
-            const domeMat = new THREE.MeshBasicMaterial({
-                color: 0x38bdf8,
-                wireframe: true,
-                transparent: true,
-                opacity: 0.85
-            });
-            const dome = new THREE.Mesh(domeGeo, domeMat);
-            dome.position.set(playerState.pos.x, playerState.feetY + 1.0, playerState.pos.z);
-            scene.add(dome);
-            activeShockwaves.push({ mesh: dome, age: 0, maxAge: 0.48, maxRadius: 15 });
+            if (equippedMeleeKey === 'LIGHT_CHAINSAW') {
+                triggerPlayerChainsaw();
+                return;
+            }
 
-            const empRadius = 15;
-            let stunnedCount = 0;
-            for (const b of bots) {
-                const diff = new THREE.Vector3(b.pos.x - playerState.pos.x, 0, b.pos.z - playerState.pos.z);
-                const dist = diff.length();
-                if (dist <= empRadius) {
-                    const pushDir = dist > 0.05 ? diff.divideScalar(dist) : new THREE.Vector3(0, 0, -1);
-                    const factor = Math.max(0.35, 1 - dist / empRadius);
+            const mSpec = MELEE_SPECS[equippedMeleeKey] || MELEE_SPECS.PLASMA_BLADE;
+            playerState.meleeDuration = mSpec.duration || 0.3;
+            playerState.meleeTimer = playerState.meleeDuration;
+            playerState.meleeCooldown = mSpec.cooldown || 0.5;
+            playerState.meleeHitApplied = false;
 
-                    b.stunTimer = 3.0;
-                    const kbHoriz = (b.isBoss ? 14 : 56) * factor;
-                    const kbVert = (b.isBoss ? 3.5 : 11.5) * factor;
-                    b.vel.x += pushDir.x * kbHoriz;
-                    b.vel.z += pushDir.z * kbHoriz;
-                    b.vel.y = Math.max(b.vel.y, kbVert);
-                    b.feetY += 0.12;
-                    stunnedCount++;
+            weaponGroup.visible = false;
+            chainsawGroup.visible = false;
+            if (equippedMeleeKey === 'PLASMA_BLADE') {
+                meleeGroup.visible = false;
+                hammerGroup.visible = false;
+                knifeGroup.visible = true;
+            } else if (equippedMeleeKey === 'THUNDER_HAMMER') {
+                meleeGroup.visible = false;
+                knifeGroup.visible = false;
+                hammerGroup.visible = true;
+            } else {
+                knifeGroup.visible = false;
+                hammerGroup.visible = false;
+                meleeGroup.visible = true;
+            }
+            sfx.playMeleeSlash();
+        }
+
+        function resolvePlayerMeleeHit() {
+            const mSpec = MELEE_SPECS[equippedMeleeKey] || MELEE_SPECS.PLASMA_BLADE;
+            const dmgMult = (playerState.damageAmpTimer > 0 ? 1.5 : 1.0) * (playerState.chronoOverdriveTimer > 0 ? 1.5 : 1.0);
+            const dmg = Math.round(mSpec.damage * dmgMult);
+            const reach = mSpec.range || 2.5;
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+            const origin = camera.position.clone();
+
+            if (equippedMeleeKey === 'THUNDER_HAMMER') {
+                sfx.playShockwave();
+                const horizForward = new THREE.Vector3(forward.x, 0, forward.z);
+                if (horizForward.lengthSq() > 0.001) horizForward.normalize();
+                else horizForward.set(0, 0, -1);
+
+                const slamCenter = new THREE.Vector3(
+                    playerState.pos.x + horizForward.x * 2.4,
+                    playerState.feetY + 0.35,
+                    playerState.pos.z + horizForward.z * 2.4
+                );
+                const aoeRadius = mSpec.splashRadius || 3.5;
+
+                const ringGeo = new THREE.RingGeometry(0.3, 1.0, 28);
+                ringGeo.rotateX(-Math.PI / 2);
+                const ringMesh = new THREE.Mesh(
+                    ringGeo,
+                    new THREE.MeshBasicMaterial({ color: 0x818cf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+                );
+                ringMesh.position.set(slamCenter.x, playerState.feetY + 0.2, slamCenter.z);
+                scene.add(ringMesh);
+                activeShockwaves.push({ mesh: ringMesh, age: 0, maxAge: 0.38, maxRadius: aoeRadius });
+                spawnExplosion3D(slamCenter, 0x818cf8, 22);
+
+                for (let j = bots.length - 1; j >= 0; j--) {
+                    const b = bots[j];
+                    const bCenter = new THREE.Vector3(b.pos.x, b.feetY + b.height * 0.55, b.pos.z);
+                    const distToSlam = Math.hypot(b.pos.x - slamCenter.x, b.pos.z - slamCenter.z);
+                    if (distToSlam <= aoeRadius + b.radius && Math.abs(b.feetY - playerState.feetY) <= 3.0) {
+                        const knockDir = new THREE.Vector3(b.pos.x - slamCenter.x, 0, b.pos.z - slamCenter.z);
+                        if (knockDir.lengthSq() > 0.001) knockDir.normalize();
+                        else knockDir.copy(horizForward);
+
+                        b.stunTimer = Math.max(b.stunTimer, 1.2);
+                        const killed = b.takeDamage(dmg, knockDir, mSpec.knockback || 24);
+                        spawnExplosion3D(bCenter, 0x38bdf8, 12);
+                        if (killed) {
+                            handleBotKilled(b, j);
+                        } else {
+                            showHitmarker(false);
+                            sfx.playHit(false);
+                        }
+                    }
                 }
             }
 
-            if (stunnedCount > 0) {
-                showBuffBanner(`EMP SHOCKWAVE: ${stunnedCount} HOSTILE${stunnedCount > 1 ? 'S' : ''} STUNNED (3S)`);
+            // Apply weapon recoil kick & bloom (suppressed during Cyber Override)
+            if (playerState.chronoOverdriveTimer <= 0) {
+                const kickAmt = activeKey === 'RPG' || activeKey === 'VORTEX_CANNON_GUN' ? 0.038 : (activeKey === 'RAILGUN' || activeKey === 'BLACK_HOLE_GUN' ? 0.032 : 0.012);
+                playerState.pitch = Math.min(Math.PI / 2 - 0.06, playerState.pitch + kickAmt);
+                playerState.recoilBloom = Math.min(1.0, playerState.recoilBloom + 0.28);
             }
         }
 
-        function applyDamageToPlayer(amount) {
+        function triggerPlayerChainsaw() {
+            if (gameState !== 'PLAYING' || playerState.meleeCooldown > 0 || playerState.chainsawTimer > 0 || playerState.meleeTimer > 0) return;
+            const mSpec = MELEE_SPECS.LIGHT_CHAINSAW;
+            playerState.chainsawTimer = 3.0;
+            playerState.meleeCooldown = mSpec.cooldown || 3.0;
+            playerState.chainsawDamageAccum = 0;
+            playerState.chainsawSoundTimer = 0;
+            playerState.chainsawPhase = 0;
+            weaponGroup.visible = false;
+            meleeGroup.visible = false;
+            knifeGroup.visible = false;
+            hammerGroup.visible = false;
+            chainsawGroup.visible = true;
+            chainsawGroup.position.set(0.28, -0.26, -0.42);
+            chainsawGroup.rotation.set(0.05, 0.08, 0);
+            sfx.playChainsawTick();
+            showBuffBanner('LIGHT CHAINSAW ACTIVE (3.0S)');
+        }
+
+        function updateChainsawAttack(dt) {
+            playerState.chainsawTimer = Math.max(0, playerState.chainsawTimer - dt);
+            playerState.chainsawPhase += dt * 36;
+            playerState.chainsawSoundTimer -= dt;
+
+            if (playerState.chainsawSoundTimer <= 0) {
+                playerState.chainsawSoundTimer = 0.095;
+                sfx.playChainsawTick();
+            }
+
+            // Animate spinning chain teeth & vibration
+            const jitterY = Math.sin(playerState.chainsawPhase * 2.2) * 0.008;
+            const jitterX = Math.cos(playerState.chainsawPhase * 1.9) * 0.006;
+            chainsawGroup.position.set(0.26 + jitterX, -0.25 + jitterY, -0.46);
+            chainsawGroup.rotation.set(0.04, 0.06, Math.sin(playerState.chainsawPhase) * 0.03);
+
+            for (let i = 0; i < chainsawTeeth.length; i++) {
+                const tObj = chainsawTeeth[i];
+                const loopPos = (tObj.offset + playerState.chainsawPhase * 0.08) % 1;
+                if (loopPos < 0.5) {
+                    const u = loopPos / 0.5;
+                    tObj.mesh.position.set(0, 0.055, -0.06 - u * 0.58);
+                } else {
+                    const u = (loopPos - 0.5) / 0.5;
+                    tObj.mesh.position.set(0, -0.075, -0.64 + u * 0.58);
+                }
+            }
+
+            // Deal 20 DMG/sec (scaled by Damage Amp / Cyber Override) to bots in front of the chainsaw
+            const dmgMult = (playerState.damageAmpTimer > 0 ? 1.5 : 1.0) * (playerState.chronoOverdriveTimer > 0 ? 1.5 : 1.0);
+            playerState.chainsawDamageAccum += 20 * dmgMult * dt;
+            const wholeDmg = Math.floor(playerState.chainsawDamageAccum);
+            const sawRange = (MELEE_SPECS.LIGHT_CHAINSAW && MELEE_SPECS.LIGHT_CHAINSAW.range) || 3.0;
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+            const origin = camera.position.clone();
+
+            for (let j = bots.length - 1; j >= 0; j--) {
+                const b = bots[j];
+                const targetCenter = new THREE.Vector3(b.pos.x, b.feetY + b.height * 0.55, b.pos.z);
+                const toBot = targetCenter.clone().sub(origin);
+                const dist = toBot.length();
+                if (dist <= sawRange + b.radius) {
+                    const dirToBot = dist > 0.001 ? toBot.divideScalar(dist) : forward;
+                    if (forward.dot(dirToBot) >= 0.5) {
+                        // Stun enemies while they are being attacked by the chainsaw
+                        b.stunTimer = Math.max(b.stunTimer, 0.35);
+
+                        if (wholeDmg >= 1) {
+                            const knockDir = new THREE.Vector3(b.pos.x - playerState.pos.x, 0, b.pos.z - playerState.pos.z);
+                            if (knockDir.lengthSq() > 0.001) knockDir.normalize();
+                            else knockDir.set(forward.x, 0, forward.z).normalize();
+
+                            const killed = b.takeDamage(wholeDmg, knockDir, 2.5);
+                            if (Math.random() < 0.35) {
+                                spawnExplosion3D(targetCenter, 0xfbbf24, 3);
+                            }
+                            if (killed) {
+                                handleBotKilled(b, j);
+                            } else {
+                                showHitmarker(false);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (wholeDmg >= 1) {
+                playerState.chainsawDamageAccum -= wholeDmg;
+            }
+
+            if (playerState.chainsawTimer <= 0) {
+                chainsawGroup.visible = false;
+                weaponGroup.visible = true;
+                playerState.meleeCooldown = (MELEE_SPECS.LIGHT_CHAINSAW && MELEE_SPECS.LIGHT_CHAINSAW.cooldown) || 3.0;
+            }
+        }
+
+        function triggerPlayerEMP() {
+            if (gameState !== 'PLAYING' || playerState.empCooldown > 0 || playerState.vortexCannonTimer > 0) return;
+
+            if (equippedAbilityKey === 'PLASMA_BOMB') {
+                const bombSpec = ABILITY_SPECS.PLASMA_BOMB;
+                playerState.empCooldown = bombSpec.cooldown;
+                sfx.playExplosion();
+
+                const ringGeo = new THREE.RingGeometry(0.4, 1.0, 32);
+                ringGeo.rotateX(-Math.PI / 2);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: 0xf43f5e,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+                ringMesh.position.set(playerState.pos.x, playerState.feetY + 0.25, playerState.pos.z);
+                scene.add(ringMesh);
+                activeShockwaves.push({ mesh: ringMesh, age: 0, maxAge: 0.45, maxRadius: bombSpec.radius });
+
+                spawnExplosion3D(new THREE.Vector3(playerState.pos.x, playerState.feetY + 1.0, playerState.pos.z), 0xf43f5e, 24);
+
+                const dmgMult = playerState.damageAmpTimer > 0 ? 1.5 : 1.0;
+                const bombDmg = Math.round(bombSpec.damage * dmgMult);
+                let hitCount = 0;
+
+                for (let j = bots.length - 1; j >= 0; j--) {
+                    const b = bots[j];
+                    const dx = b.pos.x - playerState.pos.x;
+                    const dz = b.pos.z - playerState.pos.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist <= bombSpec.radius) {
+                        hitCount++;
+                        const pushDir = dist > 0.01 ? new THREE.Vector3(dx / dist, 0, dz / dist) : new THREE.Vector3(0, 0, 1);
+                        const killed = b.takeDamage(bombDmg, pushDir, 18);
+                        if (killed) {
+                            handleBotKilled(b, j);
+                        } else {
+                            showHitmarker(false);
+                            sfx.playHit(false);
+                        }
+                    }
+                }
+                showBuffBanner(hitCount > 0 ? `PLASMA BOMB: HIT ${hitCount} HOSTILES (${bombDmg} DMG)` : 'PLASMA BOMB DETONATED');
+                return;
+            }
+
+            if (equippedAbilityKey === 'VORTEX_CANNON') {
+                const vcSpec = ABILITY_SPECS.VORTEX_CANNON;
+                playerState.vortexCannonTimer = vcSpec.duration;
+                playerState.empCooldown = vcSpec.cooldown;
+                playerState.fireTimer = 0;
+                buildPlayerViewmodel('VORTEX_CANNON_GUN');
+                document.getElementById('hud-weapon-name').textContent = 'VORTEX CANNON (ABILITY)';
+                sfx.playPickup();
+                showBuffBanner('VORTEX CANNON EQUIPPED (6.0S • 1.5S/SHOT)');
+                return;
+            }
+
+            if (equippedAbilityKey === 'ORBITAL_STRIKE') {
+                const orbSpec = ABILITY_SPECS.ORBITAL_STRIKE;
+                playerState.empCooldown = orbSpec.cooldown;
+                const dmgMult = (playerState.damageAmpTimer > 0 ? 1.5 : 1.0) * (playerState.chronoOverdriveTimer > 0 ? 1.5 : 1.0);
+                const targetFloor = getOrbitalTargetFloorPoint();
+                spawnOrbitalStrike3D(
+                    targetFloor,
+                    orbSpec.radius,
+                    Math.round(orbSpec.damage * dmgMult),
+                    Math.round(orbSpec.burnDps * dmgMult),
+                    orbSpec.duration
+                );
+                return;
+            }
+
+            if (equippedAbilityKey === 'AEGIS_DOME') {
+                const domeSpec = ABILITY_SPECS.AEGIS_DOME;
+                playerState.empCooldown = domeSpec.cooldown;
+                spawnAegisDome3D(
+                    new THREE.Vector3(playerState.pos.x, playerState.feetY, playerState.pos.z),
+                    domeSpec.radius,
+                    domeSpec.duration,
+                    domeSpec.shieldRegen
+                );
+                return;
+            }
+
+            if (equippedAbilityKey === 'CHRONO_OVERDRIVE') {
+                const chronoSpec = ABILITY_SPECS.CHRONO_OVERDRIVE;
+                playerState.chronoOverdriveTimer = chronoSpec.duration;
+                playerState.empCooldown = chronoSpec.cooldown;
+                playerState.recoilBloom = 0;
+                sfx.playPickup();
+                showBuffBanner('CYBER OVERRIDE: +50% SPEED • +50% FIRE RATE • +50% DMG • ZERO RECOIL');
+                return;
+            }
+
+            playerState.empCooldown = 8.0;
+            sfx.playShockwave();
+
+            const ringGeo = new THREE.RingGeometry(0.4, 1.0, 32);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0xa855f7,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.85
+            });
+            const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+            ringMesh.position.set(playerState.pos.x, playerState.feetY + 0.25, playerState.pos.z);
+            scene.add(ringMesh);
+            activeShockwaves.push({ mesh: ringMesh, age: 0, maxAge: 0.55, maxRadius: 16 });
+
+            let stunnedCount = 0;
+            for (let j = bots.length - 1; j >= 0; j--) {
+                const b = bots[j];
+                const dx = b.pos.x - playerState.pos.x;
+                const dz = b.pos.z - playerState.pos.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist <= 16) {
+                    b.stunTimer = 3.2;
+                    stunnedCount++;
+                    const pushDir = dist > 0.01 ? new THREE.Vector3(dx / dist, 0, dz / dist) : new THREE.Vector3(0, 0, 1);
+                    const killed = b.takeDamage(25, pushDir, 12);
+                    if (killed) {
+                        handleBotKilled(b, j);
+                    }
+                }
+            }
+            showBuffBanner(stunnedCount > 0 ? `EMP BLAST: STUNNED ${stunnedCount} HOSTILES` : 'EMP SHOCKWAVE DISCHARGED');
+        }
+
+        function applyDamageToPlayer(dmg) {
             if (gameState !== 'PLAYING') return;
+            let remaining = dmg;
+            if (playerState.shield > 0) {
+                const absorbed = Math.min(playerState.shield, remaining);
+                playerState.shield -= absorbed;
+                remaining -= absorbed;
+            }
+            playerState.hp -= remaining;
             sfx.playDamage();
+
             const vig = document.getElementById('damage-vignette');
             vig.style.opacity = '1';
             setTimeout(() => {
                 vig.style.opacity = '0';
-            }, 160);
-
-            let rem = amount;
-            if (playerState.shield > 0) {
-                const sAbs = Math.min(playerState.shield, rem);
-                playerState.shield -= sAbs;
-                rem -= sAbs;
-            }
-            playerState.hp = Math.max(0, playerState.hp - rem);
+            }, 180);
 
             if (playerState.hp <= 0) {
+                playerState.hp = 0;
+                updateHUD();
                 triggerGameOver();
             }
         }
 
         // ==========================================
-        // 9. WAVE SPAWNING & MATCH LIFECYCLE
+        // 9. WAVE MANAGEMENT & MATCH LIFECYCLE
         // ==========================================
         function spawnWaveSquad(wave) {
-            if (wave % 5 === 0) {
-                const bossCycle = Math.floor(wave / 5);
-                const spot = findValidSpawnPoint(1.5, true);
-                bots.push(new EnemyBot(spot.x, spot.y, spot.z, 'TACTICIAN', true, bossCycle));
-                showBuffBanner(`⚠ WAVE ${wave}: JUGGERNAUT MINIGUN BOSS`);
-                return;
+            const isBossWave = wave % 5 === 0;
+            const bossCycle = Math.floor(wave / 5);
+            const squadCount = Math.min(12, 3 + wave);
+
+            const types = ['TACTICIAN', 'RPG_HEAVY', 'SNIPER'];
+            for (let i = 0; i < squadCount; i++) {
+                const spot = findValidSpawnPoint(1.1, true);
+                const arch = types[(i + wave) % types.length];
+                bots.push(new EnemyBot(spot.x, spot.y, spot.z, arch, false));
             }
 
-            const count = Math.min(8, 2 + wave);
-            const types = ['TACTICIAN', 'RPG_HEAVY', 'SNIPER'];
-            for (let i = 0; i < count; i++) {
-                const spot = findValidSpawnPoint(1.1, true);
-                const tKey = types[(i + wave) % types.length];
-                bots.push(new EnemyBot(spot.x, spot.y, spot.z, tKey, false));
+            if (isBossWave) {
+                const bossSpot = findValidSpawnPoint(1.6, true);
+                bots.push(new EnemyBot(bossSpot.x, bossSpot.y, bossSpot.z, 'TACTICIAN', true, bossCycle));
+                showBuffBanner(`WAVE ${wave} — WARNING: JUGGERNAUT BOSS INBOUND!`);
+            } else {
+                showBuffBanner(`WAVE ${wave} — ${squadCount} HOSTILES DEPLOYED`);
             }
-            showBuffBanner(`WAVE ${wave} ENGAGED — ${count} HOSTILES`);
         }
 
         function clearAllEntities() {
@@ -2300,19 +3673,23 @@
                 sw.mesh.material.dispose();
             });
             activeShockwaves = [];
+            blackHoles.forEach(bh => scene.remove(bh.group));
+            blackHoles = [];
+            orbitalBeams.forEach(beam => scene.remove(beam.group));
+            orbitalBeams = [];
+            aegisDomes.forEach(dome => scene.remove(dome.group));
+            aegisDomes = [];
         }
 
         function initGame() {
             clearAllEntities();
-            buildArena3D(selectedMapKey);
-            buildPlayerViewmodel(equippedWeaponKey);
 
-            const pSpawn = findValidSpawnPoint(0.9, false);
-            playerState.pos.set(pSpawn.x, 0, pSpawn.z);
-            playerState.feetY = pSpawn.y;
+            const spawn = findValidSpawnPoint(1.0, false);
+            playerState.pos.set(spawn.x, 0, spawn.z);
+            playerState.feetY = spawn.y;
             playerState.vel.set(0, 0, 0);
             playerState.eyeHeight = EYE_HEIGHT_STAND;
-            playerState.yaw = Math.atan2(pSpawn.x, pSpawn.z);
+            playerState.yaw = Math.atan2(spawn.x, spawn.z);
             playerState.pitch = 0;
             playerState.hp = playerState.maxHp;
             playerState.shield = playerState.maxShield;
@@ -2320,31 +3697,48 @@
             playerState.fireTimer = 0;
             playerState.dashCooldown = 0;
             playerState.dashTimer = 0;
+            playerState.meleeCooldown = 0;
+            playerState.meleeTimer = 0;
+            playerState.meleeHitApplied = false;
+            playerState.chainsawCooldown = 0;
+            playerState.chainsawTimer = 0;
+            playerState.chainsawDamageAccum = 0;
+            playerState.chainsawSoundTimer = 0;
+            playerState.chainsawPhase = 0;
+            weaponGroup.visible = true;
+            meleeGroup.visible = false;
+            knifeGroup.visible = false;
+            hammerGroup.visible = false;
+            chainsawGroup.visible = false;
             playerState.empCooldown = 0;
+            playerState.vortexCannonTimer = 0;
+            playerState.chronoOverdriveTimer = 0;
             playerState.overclockTimer = 0;
             playerState.damageAmpTimer = 0;
             playerState.recoilBloom = 0;
+            buildPlayerViewmodel(equippedWeaponKey);
 
             waveNumber = 1;
             waveCooldownTimer = 0;
-            lastWaveCountdownShown = 0;
             killsCount = 0;
             totalScore = 0;
-            gameState = 'PLAYING';
+
+            const spec = WEAPON_SPECS[equippedWeaponKey] || WEAPON_SPECS.PLASMA_HANDS;
+            const mSpec = MELEE_SPECS[equippedMeleeKey] || MELEE_SPECS.PLASMA_BLADE;
+            const aSpec = ABILITY_SPECS[equippedAbilityKey] || ABILITY_SPECS.EMP_BLAST;
+            document.getElementById('hud-weapon-name').textContent = spec.name;
+            document.getElementById('hud-melee-name').textContent = `MELEE: ${mSpec.name}`;
+            document.getElementById('hud-ability-name').textContent = `ABILITY: ${aSpec.name}`;
+            document.getElementById('hud-map-name').textContent = `SECTOR: ${ARENA_MAPS[selectedMapKey].name}`;
+            document.getElementById('hud-mode-label').textContent = gameMode === 'WAVE' ? 'WAVE SURVIVAL' : 'FREE-FOR-ALL';
+            document.getElementById('kill-feed').innerHTML = '';
 
             document.getElementById('start-modal').classList.add('hidden');
             document.getElementById('map-spinner-modal').classList.add('hidden');
             document.getElementById('gameover-modal').classList.add('hidden');
             document.getElementById('hud').classList.remove('hidden');
 
-            document.getElementById('hud-mode-label').textContent = gameMode === 'WAVE' ? 'WAVE SURVIVAL' : 'FREE-FOR-ALL';
-            document.getElementById('hud-weapon-name').textContent = WEAPON_SPECS[equippedWeaponKey].name;
-            document.getElementById('hud-map-name').textContent = `SECTOR: ${ARENA_MAPS[selectedMapKey].name}`;
-
-            for (let i = 0; i < 3; i++) {
-                const pwSpot = findValidSpawnPoint(0.9, true);
-                spawnPowerup3D(pwSpot.x, pwSpot.y, pwSpot.z);
-            }
+            gameState = 'PLAYING';
 
             if (gameMode === 'WAVE') {
                 spawnWaveSquad(1);
@@ -2554,6 +3948,8 @@
                 }
             } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
                 triggerPlayerDash();
+            } else if (e.code === 'KeyF') {
+                triggerPlayerMelee();
             } else if (e.code === 'KeyE') {
                 triggerPlayerEMP();
             }
@@ -2570,28 +3966,114 @@
             playerState.fireTimer = Math.max(0, playerState.fireTimer - dt);
             playerState.dashCooldown = Math.max(0, playerState.dashCooldown - dt);
             playerState.dashTimer = Math.max(0, playerState.dashTimer - dt);
-            playerState.empCooldown = Math.max(0, playerState.empCooldown - dt);
+            if (playerState.chainsawTimer <= 0) {
+                playerState.meleeCooldown = Math.max(0, playerState.meleeCooldown - dt);
+            }
+            playerState.chainsawCooldown = Math.max(0, playerState.chainsawCooldown - dt);
+            if (playerState.vortexCannonTimer > 0) {
+                playerState.vortexCannonTimer = Math.max(0, playerState.vortexCannonTimer - dt);
+                if (playerState.vortexCannonTimer <= 0) {
+                    buildPlayerViewmodel(equippedWeaponKey);
+                    const restoredSpec = WEAPON_SPECS[equippedWeaponKey] || WEAPON_SPECS.PLASMA_HANDS;
+                    document.getElementById('hud-weapon-name').textContent = restoredSpec.name;
+                    playerState.empCooldown = (ABILITY_SPECS.VORTEX_CANNON && ABILITY_SPECS.VORTEX_CANNON.cooldown) || 15.0;
+                }
+            } else {
+                playerState.empCooldown = Math.max(0, playerState.empCooldown - dt);
+            }
+            playerState.chronoOverdriveTimer = Math.max(0, playerState.chronoOverdriveTimer - dt);
             playerState.overclockTimer = Math.max(0, playerState.overclockTimer - dt);
             playerState.damageAmpTimer = Math.max(0, playerState.damageAmpTimer - dt);
-            playerState.recoilBloom = Math.max(0, playerState.recoilBloom - dt * 3.4);
+            playerState.recoilBloom = Math.max(0, playerState.recoilBloom - dt * 2.5);
 
-            const bloomPx = Math.round(playerState.recoilBloom * 10);
-            document.getElementById('ch-top').style.transform = `translate(-50%, ${-bloomPx}px)`;
-            document.getElementById('ch-bottom').style.transform = `translate(-50%, ${bloomPx}px)`;
-            document.getElementById('ch-left').style.transform = `translate(${-bloomPx}px, -50%)`;
-            document.getElementById('ch-right').style.transform = `translate(${bloomPx}px, -50%)`;
-
-            if ((isFiringHeld || isTouchFiring) && playerState.fireTimer <= 0) {
+            if ((isFiringHeld || isTouchFiring) && playerState.fireTimer <= 0 && playerState.meleeTimer <= 0 && playerState.chainsawTimer <= 0) {
                 firePlayerWeapon();
             }
 
-            const spec = WEAPON_SPECS[equippedWeaponKey] || WEAPON_SPECS.PLASMA_HANDS;
-            if (playerState.damageAmpTimer > 0) weaponRailMat.color.setHex(0xf43f5e);
-            else if (playerState.overclockTimer > 0) weaponRailMat.color.setHex(0xfbbf24);
-            else weaponRailMat.color.setHex(spec.color);
+            if (playerState.chainsawTimer > 0) {
+                updateChainsawAttack(dt);
+            }
 
-            const isDashing = playerState.dashTimer > 0;
-            if (!isDashing) {
+            if (playerState.meleeTimer > 0) {
+                const dur = playerState.meleeDuration || 0.36;
+                playerState.meleeTimer = Math.max(0, playerState.meleeTimer - dt);
+                const progress = 1 - (playerState.meleeTimer / dur);
+
+                if (equippedMeleeKey === 'PLASMA_BLADE') {
+                    if (progress < 0.25) {
+                        // Draw plasma knife forward
+                        const t = progress / 0.25;
+                        knifeGroup.position.set(0.32 - t * 0.08, -0.26 + t * 0.06, -0.34 - t * 0.08);
+                        knifeGroup.rotation.set(-1.1 - t * 0.25, 0.15 - t * 0.1, 0.2);
+                    } else if (progress < 0.72) {
+                        // Quick tactical stab & flick slash
+                        const t = (progress - 0.25) / 0.47;
+                        const lunge = Math.sin(t * Math.PI);
+                        knifeGroup.position.set(0.24 - t * 0.18, -0.2 + lunge * 0.04, -0.42 - lunge * 0.26);
+                        knifeGroup.rotation.set(-1.35 + t * 0.3, 0.05 + t * 0.45, 0.2 + t * 0.65);
+                        if (!playerState.meleeHitApplied && t >= 0.24) {
+                            playerState.meleeHitApplied = true;
+                            resolvePlayerMeleeHit();
+                        }
+                    } else {
+                        // Retract plasma knife
+                        const t = (progress - 0.72) / 0.28;
+                        knifeGroup.position.set(0.06 + t * 0.28, -0.2 - t * 0.22, -0.42 + t * 0.18);
+                        knifeGroup.rotation.set(-1.05, 0.5, 0.85);
+                    }
+                } else if (equippedMeleeKey === 'THUNDER_HAMMER') {
+                    if (progress < 0.32) {
+                        // Raise Thunder Hammer high overhead
+                        const t = progress / 0.32;
+                        hammerGroup.position.set(0.32 - t * 0.18, -0.35 + t * 0.42, -0.45 + t * 0.08);
+                        hammerGroup.rotation.set(0.35 + t * 0.45, -0.1, -0.12);
+                    } else if (progress < 0.72) {
+                        // Heavy downward smash
+                        const t = (progress - 0.32) / 0.40;
+                        hammerGroup.position.set(0.14 - t * 0.06, 0.07 - t * 0.48, -0.37 - t * 0.25);
+                        hammerGroup.rotation.set(0.8 - t * 2.15, -0.1, -0.12 + t * 0.12);
+                        if (!playerState.meleeHitApplied && t >= 0.45) {
+                            playerState.meleeHitApplied = true;
+                            resolvePlayerMeleeHit();
+                        }
+                    } else {
+                        // Recover and stow Thunder Hammer
+                        const t = (progress - 0.72) / 0.28;
+                        hammerGroup.position.set(0.08 + t * 0.26, -0.41 - t * 0.18, -0.62 + t * 0.22);
+                        hammerGroup.rotation.set(-1.35 + t * 0.5, 0, 0);
+                    }
+                } else {
+                    if (progress < 0.25) {
+                        // Draw cyber katana up
+                        const t = progress / 0.25;
+                        meleeGroup.position.set(0.42 - t * 0.06, -0.34 + t * 0.22, -0.46 - t * 0.08);
+                        meleeGroup.rotation.set(-0.25 - t * 0.35, -0.3 + t * 0.55, -0.45 + t * 0.25);
+                    } else if (progress < 0.72) {
+                        // Diagonal slash across screen
+                        const t = (progress - 0.25) / 0.47;
+                        meleeGroup.position.set(0.36 - t * 0.68, -0.12 - t * 0.16, -0.54 - Math.sin(t * Math.PI) * 0.14);
+                        meleeGroup.rotation.set(-0.6 + t * 0.95, 0.25 + t * 0.85, -0.2 + t * 1.45);
+                        if (!playerState.meleeHitApplied && t >= 0.28) {
+                            playerState.meleeHitApplied = true;
+                            resolvePlayerMeleeHit();
+                        }
+                    } else {
+                        // Stow katana away and restore primary weapon
+                        const t = (progress - 0.72) / 0.28;
+                        meleeGroup.position.set(-0.32 - t * 0.1, -0.28 - t * 0.25, -0.54 + t * 0.16);
+                        meleeGroup.rotation.set(0.35, 1.1, 1.25 + t * 0.35);
+                    }
+                }
+
+                if (playerState.meleeTimer <= 0) {
+                    meleeGroup.visible = false;
+                    knifeGroup.visible = false;
+                    hammerGroup.visible = false;
+                    weaponGroup.visible = true;
+                }
+            }
+
+            if (playerState.dashTimer <= 0) {
                 const forward = new THREE.Vector3(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw)).normalize();
                 const right = new THREE.Vector3(Math.cos(playerState.yaw), 0, -Math.sin(playerState.yaw)).normalize();
 
@@ -2602,21 +4084,23 @@
                 if (keys['KeyD'] || keys['ArrowRight']) rightAmt += 1;
                 if (keys['KeyA'] || keys['ArrowLeft']) rightAmt -= 1;
 
-                const moveInput = new THREE.Vector3();
-                moveInput.addScaledVector(forward, forwardAmt);
-                moveInput.addScaledVector(right, rightAmt);
+                const wishDir = new THREE.Vector3();
+                wishDir.addScaledVector(forward, forwardAmt);
+                wishDir.addScaledVector(right, rightAmt);
 
-                const baseSpeed = 13.8;
-                const speedMult = (forwardAmt < 0 || (forwardAmt === 0 && rightAmt !== 0)) ? 0.7 : (forwardAmt > 0 && rightAmt !== 0 ? 0.85 : 1.0);
-                const moveSpeed = baseSpeed * speedMult;
-
-                if (moveInput.lengthSq() > 0.001) {
-                    moveInput.normalize();
-                    playerState.vel.x += (moveInput.x * moveSpeed - playerState.vel.x) * Math.min(1, dt * 14);
-                    playerState.vel.z += (moveInput.z * moveSpeed - playerState.vel.z) * Math.min(1, dt * 14);
+                if (wishDir.lengthSq() > 0.001) {
+                    wishDir.normalize();
+                    const baseSpeed = 13.8;
+                    const chainsawMult = playerState.chainsawTimer > 0 ? 1.25 : 1.0;
+                    const chronoMult = playerState.chronoOverdriveTimer > 0 ? 1.5 : 1.0;
+                    const speedMult = (forwardAmt < 0 || (forwardAmt === 0 && rightAmt !== 0)) ? 0.7 : (forwardAmt > 0 && rightAmt !== 0 ? 0.85 : 1.0);
+                    const moveSpeed = baseSpeed * speedMult * chainsawMult * chronoMult;
+                    playerState.vel.x = wishDir.x * moveSpeed;
+                    playerState.vel.z = wishDir.z * moveSpeed;
                 } else {
-                    playerState.vel.x *= Math.pow(0.001, dt);
-                    playerState.vel.z *= Math.pow(0.001, dt);
+                    const damping = Math.pow(0.001, dt);
+                    playerState.vel.x *= damping;
+                    playerState.vel.z *= damping;
                 }
             }
 
@@ -2674,7 +4158,7 @@
 
             const horizSpeed = Math.hypot(playerState.vel.x, playerState.vel.z);
             const bob = playerState.isGrounded && horizSpeed > 1.2 ? Math.sin(performance.now() * 0.012) * 0.012 : 0;
-            if (equippedWeaponKey === 'PLASMA_HANDS') {
+            if (equippedWeaponKey === 'PLASMA_HANDS' && playerState.vortexCannonTimer <= 0) {
                 weaponGroup.position.set(0, 0, 0);
                 weaponGroup.rotation.z = 0;
                 if (leftHandMesh) {
@@ -2703,6 +4187,9 @@
             }
 
             updatePlayer(dt);
+            updateBlackHoles(dt);
+            updateOrbitalBeams(dt);
+            updateAegisDomes(dt);
 
             for (let i = bots.length - 1; i >= 0; i--) {
                 bots[i].update(dt);
@@ -2765,7 +4252,9 @@
 
                         if (inCurr || inMid) {
                             hit = true;
-                            if (p.splashRadius > 0) {
+                            if (p.weaponType === 'BLACK_HOLE_GUN') {
+                                spawnBlackHole3D(p.pos, p.damage);
+                            } else if (p.splashRadius > 0) {
                                 detonateRocketSplash(p.pos, p.splashRadius, p.damage, 'PLAYER');
                             } else {
                                 const knockDir = p.vel.clone().setY(0).normalize();
@@ -2796,18 +4285,51 @@
                     if (inCurr || inMid) {
                         hit = true;
                         if (p.splashRadius > 0) {
-                            detonateRocketSplash(p.pos, p.splashRadius, p.damage, 'BOT');
+                            detonateRocketSplash(p.pos, p.splashRadius, p.damage, 'BOT', p.sourceBot);
                         } else {
                             applyDamageToPlayer(p.damage);
                             spawnExplosion3D(p.pos, 0xfbbf24, 5);
+                        }
+                    }
+
+                    if (!hit && gameMode === 'FFA') {
+                        for (let j = bots.length - 1; j >= 0; j--) {
+                            const b = bots[j];
+                            if (b === p.sourceBot) continue;
+                            const hitRadius = b.radius + 0.32;
+                            const minY = b.feetY - 0.15;
+                            const maxY = b.feetY + b.height + 0.25;
+
+                            const distBotCurr = Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z);
+                            const distBotMid = Math.hypot(midX - b.pos.x, midZ - b.pos.z);
+                            const hitBotCurr = distBotCurr <= hitRadius && p.pos.y >= minY && p.pos.y <= maxY;
+                            const hitBotMid = distBotMid <= hitRadius && midY >= minY && midY <= maxY;
+
+                            if (hitBotCurr || hitBotMid) {
+                                hit = true;
+                                if (p.splashRadius > 0) {
+                                    detonateRocketSplash(p.pos, p.splashRadius, p.damage, 'BOT', p.sourceBot);
+                                } else {
+                                    const knockDir = p.vel.clone().setY(0).normalize();
+                                    const killed = b.takeDamage(p.damage, knockDir, 5.0);
+                                    spawnExplosion3D(p.pos, 0xfbbf24, 5);
+                                    if (killed) {
+                                        bots.splice(j, 1);
+                                        addKillFeedItem(`${p.sourceBot ? p.sourceBot.label : 'BOT'} ELIMINATED ${b.label}`);
+                                    }
+                                }
+                                break;
+                            }
                         }
                     }
                 }
 
                 if (!hit && (p.pos.y <= 0.12 || Math.abs(p.pos.x) >= ARENA_HALF || Math.abs(p.pos.z) >= ARENA_HALF)) {
                     hit = true;
-                    if (p.splashRadius > 0) {
-                        detonateRocketSplash(p.pos, p.splashRadius, p.damage, p.owner);
+                    if (p.weaponType === 'BLACK_HOLE_GUN') {
+                        spawnBlackHole3D(p.pos, p.damage);
+                    } else if (p.splashRadius > 0) {
+                        detonateRocketSplash(p.pos, p.splashRadius, p.damage, p.owner, p.sourceBot);
                     } else {
                         spawnExplosion3D(p.pos, p.owner === 'PLAYER' ? 0x38bdf8 : 0xfbbf24, 4);
                     }
@@ -2819,8 +4341,10 @@
                             p.pos.y > box.minY && p.pos.y < box.maxY &&
                             p.pos.z > box.minZ && p.pos.z < box.maxZ) {
                             hit = true;
-                            if (p.splashRadius > 0) {
-                                detonateRocketSplash(p.pos, p.splashRadius, p.damage, p.owner);
+                            if (p.weaponType === 'BLACK_HOLE_GUN') {
+                                spawnBlackHole3D(p.pos, p.damage);
+                            } else if (p.splashRadius > 0) {
+                                detonateRocketSplash(p.pos, p.splashRadius, p.damage, p.owner, p.sourceBot);
                             } else {
                                 spawnExplosion3D(p.pos, p.owner === 'PLAYER' ? 0x38bdf8 : 0xfbbf24, 4);
                             }
@@ -2836,8 +4360,10 @@
                             const wedgeTopY = sampleRampSurfaceY(r, p.pos.x, p.pos.z);
                             if (p.pos.y >= r.yLow && p.pos.y <= wedgeTopY) {
                                 hit = true;
-                                if (p.splashRadius > 0) {
-                                    detonateRocketSplash(p.pos, p.splashRadius, p.damage, p.owner);
+                                if (p.weaponType === 'BLACK_HOLE_GUN') {
+                                    spawnBlackHole3D(p.pos, p.damage);
+                                } else if (p.splashRadius > 0) {
+                                    detonateRocketSplash(p.pos, p.splashRadius, p.damage, p.owner, p.sourceBot);
                                 } else {
                                     spawnExplosion3D(p.pos, p.owner === 'PLAYER' ? 0x38bdf8 : 0xfbbf24, 4);
                                 }
@@ -2987,7 +4513,7 @@
             const bossHud = document.getElementById('boss-hud');
             if (boss) {
                 bossHud.classList.remove('hidden');
-                document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+                document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp} HP • ${Math.max(0, Math.ceil(boss.shield))} / ${boss.maxShield} SP`;
                 document.getElementById('boss-hp-bar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
                 document.getElementById('boss-shield-bar').style.width = `${boss.maxShield > 0 ? Math.max(0, (boss.shield / boss.maxShield) * 100) : 0}%`;
             } else {
@@ -2995,10 +4521,24 @@
             }
 
             document.getElementById('cd-dash').textContent = playerState.dashCooldown > 0 ? `${playerState.dashCooldown.toFixed(1)}S` : 'READY';
-            document.getElementById('cd-emp').textContent = playerState.empCooldown > 0 ? `${playerState.empCooldown.toFixed(1)}S` : 'READY';
+            document.getElementById('cd-melee-label').textContent = `${MELEE_SPECS[equippedMeleeKey].name.split(' ').pop()} [F]`;
+            document.getElementById('cd-melee').textContent = playerState.chainsawTimer > 0
+                ? `${playerState.chainsawTimer.toFixed(1)}S`
+                : (playerState.meleeCooldown > 0 ? `${playerState.meleeCooldown.toFixed(1)}S` : 'READY');
+            const activeAbil = ABILITY_SPECS[equippedAbilityKey] || ABILITY_SPECS.EMP_BLAST;
+            document.getElementById('cd-emp-label').textContent = activeAbil.shortLabel || 'EMP [E]';
+            document.getElementById('cd-emp').textContent = playerState.vortexCannonTimer > 0
+                ? `${playerState.vortexCannonTimer.toFixed(1)}S`
+                : (playerState.empCooldown > 0 ? `${playerState.empCooldown.toFixed(1)}S` : 'READY');
 
             const buffsContainer = document.getElementById('active-buffs-hud');
             let buffHtml = '';
+            if (playerState.vortexCannonTimer > 0) {
+                buffHtml += `<span class="hud-glass rounded-full px-2.5 py-0.5 text-[11px] font-orbitron font-bold text-amber-300 border-amber-400/60">VORTEX CANNON ${playerState.vortexCannonTimer.toFixed(1)}S</span>`;
+            }
+            if (playerState.chronoOverdriveTimer > 0) {
+                buffHtml += `<span class="hud-glass rounded-full px-2.5 py-0.5 text-[11px] font-orbitron font-bold text-emerald-300 border-emerald-400/60">CYBER OVERRIDE ${playerState.chronoOverdriveTimer.toFixed(1)}S</span>`;
+            }
             if (playerState.overclockTimer > 0) {
                 buffHtml += `<span class="hud-glass rounded-full px-2.5 py-0.5 text-[11px] font-orbitron font-bold text-amber-300 border-amber-400/60">+50% FIRE RATE ${playerState.overclockTimer.toFixed(1)}S</span>`;
             }
@@ -3018,7 +4558,7 @@
             document.getElementById('menu-bank-balance').textContent = formattedPts;
             document.getElementById('shop-balance-text').textContent = formattedPts;
 
-            const weaponKeys = Object.keys(WEAPON_SPECS);
+            const weaponKeys = Object.keys(WEAPON_SPECS).filter(k => k !== 'VORTEX_CANNON_GUN');
             for (let i = 0; i < weaponKeys.length; i++) {
                 const wKey = weaponKeys[i];
                 const spec = WEAPON_SPECS[wKey];
@@ -3057,6 +4597,146 @@
                         shopBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-slate-800 border border-slate-600 text-slate-400 cursor-not-allowed';
                     }
                 }
+            }
+
+            const meleeKeys = Object.keys(MELEE_SPECS);
+            for (let i = 0; i < meleeKeys.length; i++) {
+                const mKey = meleeKeys[i];
+                const mSpec = MELEE_SPECS[mKey];
+                const isOwned = Boolean(unlockedMelees[mKey]);
+
+                const meleeCard = document.querySelector('#melee-selector-grid .weapon-card[data-melee="' + mKey + '"]');
+                const meleeBadge = document.getElementById('badge-melee-' + mKey);
+                if (meleeCard && meleeBadge) {
+                    if (isOwned) {
+                        meleeCard.classList.remove('opacity-60');
+                        meleeBadge.textContent = mSpec.badge;
+                        meleeBadge.className = 'text-[11px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold';
+                    } else {
+                        meleeCard.classList.add('opacity-60');
+                        meleeBadge.textContent = 'LOCKED • ' + mSpec.price.toLocaleString() + ' PTS';
+                        meleeBadge.className = 'text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold';
+                    }
+
+                    if (equippedMeleeKey === mKey) {
+                        meleeCard.classList.add('selected');
+                    } else {
+                        meleeCard.classList.remove('selected');
+                    }
+                }
+
+                const shopMeleeBtn = document.getElementById('shop-melee-btn-' + mKey);
+                if (shopMeleeBtn) {
+                    if (isOwned) {
+                        shopMeleeBtn.textContent = equippedMeleeKey === mKey ? 'EQUIPPED' : 'OWNED • EQUIP';
+                        shopMeleeBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-pointer';
+                    } else if (bankPoints >= mSpec.price) {
+                        shopMeleeBtn.textContent = 'BUY • ' + mSpec.price.toLocaleString() + ' PTS';
+                        shopMeleeBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/30 hover:bg-amber-500/40 border border-amber-400 text-amber-200 cursor-pointer';
+                    } else {
+                        shopMeleeBtn.textContent = 'NEED ' + mSpec.price.toLocaleString() + ' PTS';
+                        shopMeleeBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-slate-800 border border-slate-600 text-slate-400 cursor-not-allowed';
+                    }
+                }
+            }
+
+            const abilityKeys = Object.keys(ABILITY_SPECS);
+            for (let i = 0; i < abilityKeys.length; i++) {
+                const aKey = abilityKeys[i];
+                const aSpec = ABILITY_SPECS[aKey];
+                const isOwned = Boolean(unlockedAbilities[aKey]);
+
+                const abilityCard = document.querySelector('#ability-selector-grid .weapon-card[data-ability="' + aKey + '"]');
+                const abilityBadge = document.getElementById('badge-ability-' + aKey);
+                if (abilityCard && abilityBadge) {
+                    if (isOwned) {
+                        abilityCard.classList.remove('opacity-60');
+                        abilityBadge.textContent = aSpec.badge;
+                        abilityBadge.className = 'text-[11px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold';
+                    } else {
+                        abilityCard.classList.add('opacity-60');
+                        abilityBadge.textContent = 'LOCKED • ' + aSpec.price.toLocaleString() + ' PTS';
+                        abilityBadge.className = 'text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300 font-bold';
+                    }
+
+                    if (equippedAbilityKey === aKey) {
+                        abilityCard.classList.add('selected');
+                    } else {
+                        abilityCard.classList.remove('selected');
+                    }
+                }
+
+                const shopAbilBtn = document.getElementById('shop-ability-btn-' + aKey);
+                if (shopAbilBtn) {
+                    if (isOwned) {
+                        shopAbilBtn.textContent = equippedAbilityKey === aKey ? 'EQUIPPED' : 'OWNED • EQUIP';
+                        shopAbilBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 cursor-pointer';
+                    } else if (bankPoints >= aSpec.price) {
+                        shopAbilBtn.textContent = 'BUY • ' + aSpec.price.toLocaleString() + ' PTS';
+                        shopAbilBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-amber-500/30 hover:bg-amber-500/40 border border-amber-400 text-amber-200 cursor-pointer';
+                    } else {
+                        shopAbilBtn.textContent = 'NEED ' + aSpec.price.toLocaleString() + ' PTS';
+                        shopAbilBtn.className = 'w-full rounded-lg py-1.5 px-3 font-orbitron text-xs font-bold bg-slate-800 border border-slate-600 text-slate-400 cursor-not-allowed';
+                    }
+                }
+            }
+        }
+
+        function handleShopAbilityClick(aKey) {
+            sfx.init();
+            const aSpec = ABILITY_SPECS[aKey];
+            const feedback = document.getElementById('shop-feedback');
+            if (!aSpec || !feedback) return;
+
+            if (unlockedAbilities[aKey]) {
+                equippedAbilityKey = aKey;
+                feedback.textContent = 'EQUIPPED ' + aSpec.name + ' (ABILITY SLOT)';
+                sfx.playPickup();
+                updateShopAndArmoryUI();
+                saveShopProgress();
+                return;
+            }
+
+            if (bankPoints >= aSpec.price) {
+                bankPoints -= aSpec.price;
+                unlockedAbilities[aKey] = true;
+                equippedAbilityKey = aKey;
+                feedback.textContent = 'UNLOCKED & EQUIPPED ' + aSpec.name + '!';
+                sfx.playPickup();
+                updateShopAndArmoryUI();
+                saveShopProgress();
+            } else {
+                feedback.textContent = 'INSUFFICIENT POINTS FOR ' + aSpec.name + ' (' + aSpec.price.toLocaleString() + ' PTS REQUIRED)';
+                sfx.playDamage();
+            }
+        }
+
+        function handleShopMeleeClick(mKey) {
+            sfx.init();
+            const mSpec = MELEE_SPECS[mKey];
+            const feedback = document.getElementById('shop-feedback');
+            if (!mSpec || !feedback) return;
+
+            if (unlockedMelees[mKey]) {
+                equippedMeleeKey = mKey;
+                feedback.textContent = 'EQUIPPED ' + mSpec.name + ' (MELEE SLOT)';
+                sfx.playPickup();
+                updateShopAndArmoryUI();
+                saveShopProgress();
+                return;
+            }
+
+            if (bankPoints >= mSpec.price) {
+                bankPoints -= mSpec.price;
+                unlockedMelees[mKey] = true;
+                equippedMeleeKey = mKey;
+                feedback.textContent = 'UNLOCKED & EQUIPPED ' + mSpec.name + '!';
+                sfx.playPickup();
+                updateShopAndArmoryUI();
+                saveShopProgress();
+            } else {
+                feedback.textContent = 'INSUFFICIENT POINTS FOR ' + mSpec.name + ' (' + mSpec.price.toLocaleString() + ' PTS REQUIRED)';
+                sfx.playDamage();
             }
         }
 
@@ -3120,6 +4800,39 @@
         document.getElementById('shop-btn-SCATTER').addEventListener('click', function () {
             handleShopWeaponClick('SCATTER');
         });
+        document.getElementById('shop-btn-BLACK_HOLE_GUN').addEventListener('click', function () {
+            handleShopWeaponClick('BLACK_HOLE_GUN');
+        });
+        document.getElementById('shop-melee-btn-PLASMA_BLADE').addEventListener('click', function () {
+            handleShopMeleeClick('PLASMA_BLADE');
+        });
+        document.getElementById('shop-melee-btn-CYBER_KATANA').addEventListener('click', function () {
+            handleShopMeleeClick('CYBER_KATANA');
+        });
+        document.getElementById('shop-melee-btn-LIGHT_CHAINSAW').addEventListener('click', function () {
+            handleShopMeleeClick('LIGHT_CHAINSAW');
+        });
+        document.getElementById('shop-melee-btn-THUNDER_HAMMER').addEventListener('click', function () {
+            handleShopMeleeClick('THUNDER_HAMMER');
+        });
+        document.getElementById('shop-ability-btn-EMP_BLAST').addEventListener('click', function () {
+            handleShopAbilityClick('EMP_BLAST');
+        });
+        document.getElementById('shop-ability-btn-PLASMA_BOMB').addEventListener('click', function () {
+            handleShopAbilityClick('PLASMA_BOMB');
+        });
+        document.getElementById('shop-ability-btn-AEGIS_DOME').addEventListener('click', function () {
+            handleShopAbilityClick('AEGIS_DOME');
+        });
+        document.getElementById('shop-ability-btn-VORTEX_CANNON').addEventListener('click', function () {
+            handleShopAbilityClick('VORTEX_CANNON');
+        });
+        document.getElementById('shop-ability-btn-CHRONO_OVERDRIVE').addEventListener('click', function () {
+            handleShopAbilityClick('CHRONO_OVERDRIVE');
+        });
+        document.getElementById('shop-ability-btn-ORBITAL_STRIKE').addEventListener('click', function () {
+            handleShopAbilityClick('ORBITAL_STRIKE');
+        });
 
         document.getElementById('btn-start-match').addEventListener('click', function () {
             startPregameMapSpinner();
@@ -3169,6 +4882,42 @@
             });
         }
 
+        const meleeCards = document.querySelectorAll('#melee-selector-grid .weapon-card');
+        for (let i = 0; i < meleeCards.length; i++) {
+            meleeCards[i].addEventListener('click', function () {
+                const mKey = this.getAttribute('data-melee') || 'PLASMA_BLADE';
+                if (!unlockedMelees[mKey]) {
+                    sfx.playDamage();
+                    document.getElementById('shop-feedback').textContent = 'UNLOCK ' + MELEE_SPECS[mKey].name + ' IN THE WEAPON SHOP FIRST!';
+                    updateShopAndArmoryUI();
+                    document.getElementById('start-modal').classList.add('hidden');
+                    document.getElementById('shop-modal').classList.remove('hidden');
+                    return;
+                }
+                equippedMeleeKey = mKey;
+                updateShopAndArmoryUI();
+                saveShopProgress();
+            });
+        }
+
+        const abilityCards = document.querySelectorAll('#ability-selector-grid .weapon-card');
+        for (let i = 0; i < abilityCards.length; i++) {
+            abilityCards[i].addEventListener('click', function () {
+                const aKey = this.getAttribute('data-ability') || 'EMP_BLAST';
+                if (!unlockedAbilities[aKey]) {
+                    sfx.playDamage();
+                    document.getElementById('shop-feedback').textContent = 'UNLOCK ' + ABILITY_SPECS[aKey].name + ' IN THE WEAPON SHOP FIRST!';
+                    updateShopAndArmoryUI();
+                    document.getElementById('start-modal').classList.add('hidden');
+                    document.getElementById('shop-modal').classList.remove('hidden');
+                    return;
+                }
+                equippedAbilityKey = aKey;
+                updateShopAndArmoryUI();
+                saveShopProgress();
+            });
+        }
+
         const sensSlider = document.getElementById('sens-slider');
         const sensVal = document.getElementById('sens-val');
         sensSlider.addEventListener('input', function () {
@@ -3178,6 +4927,9 @@
 
         document.getElementById('btn-dash-action').addEventListener('click', function () {
             triggerPlayerDash();
+        });
+        document.getElementById('btn-melee-action').addEventListener('click', function () {
+            triggerPlayerMelee();
         });
         document.getElementById('btn-emp-action').addEventListener('click', function () {
             triggerPlayerEMP();
